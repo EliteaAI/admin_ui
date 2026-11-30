@@ -2,6 +2,7 @@ import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalance
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import ChatBubbleOutlineOutlinedIcon from '@mui/icons-material/ChatBubbleOutlineOutlined';
 import ExtensionIcon from '@mui/icons-material/ExtensionOutlined';
+import ManageHistoryOutlinedIcon from '@mui/icons-material/ManageHistoryOutlined';
 import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
 import PublishIcon from '@mui/icons-material/PublishOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
@@ -51,6 +52,12 @@ export const FEATURES_SECTIONS = [
     title: 'Webhooks',
     icon: WebhookOutlinedIcon,
     backendSectionIds: ['webhooks'],
+  },
+  {
+    id: 'run_history',
+    title: 'Run History',
+    icon: ManageHistoryOutlinedIcon,
+    backendSectionIds: ['run_history'],
   },
   {
     id: 'notifications',

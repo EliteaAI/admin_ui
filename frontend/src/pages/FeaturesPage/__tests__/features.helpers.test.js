@@ -10,7 +10,7 @@ import { resolveMovedSection, resolveSectionFromHash } from '../helpers/features
 const resolve = hash => resolveSectionFromHash(hash, FEATURES_SECTIONS, LEGACY_SECTION_REDIRECTS);
 
 describe('Features sub-menu', () => {
-  it('lists the eight sections in the new order under their new titles', () => {
+  it('lists the nine sections in the new order under their new titles', () => {
     expect(FEATURES_SECTIONS.map(section => [section.id, section.title])).toEqual([
       ['chat_configuration', 'Chat'],
       ['skills', 'Skills'],
@@ -19,6 +19,7 @@ describe('Features sub-menu', () => {
       ['cost_budgets', 'Cost & Usage'],
       ['schedules', 'Schedules'],
       ['webhooks', 'Webhooks'],
+      ['run_history', 'Run History'],
       ['notifications', 'Notifications'],
     ]);
   });
