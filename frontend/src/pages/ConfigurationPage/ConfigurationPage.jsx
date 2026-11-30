@@ -78,6 +78,7 @@ const MOVED_TO_FEATURES = [
   'skills',
   'schedules',
   'webhooks',
+  'run_history',
   'notifications',
 ];
 // Guardrails-section fields whose config path starts with one of these prefixes have

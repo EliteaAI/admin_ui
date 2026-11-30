@@ -22,6 +22,7 @@ import { CostBudgetsSection } from './components/CostBudgetsSection';
 import McpConfigurationSection from './components/McpConfigurationSection';
 import { NotificationsSection } from './components/NotificationsSection';
 import PublishingSection from './components/PublishingSection';
+import { RunHistorySection } from './components/RunHistorySection';
 import { SchedulesSection } from './components/SchedulesSection';
 import { SkillsConfigurationSection } from './components/SkillsConfigurationSection';
 import { WebhooksSection } from './components/WebhooksSection';
@@ -87,6 +88,7 @@ const FeaturesPage = memo(() => {
   });
   const schedulesDraft = useConfigSectionDraft('schedules', { skip: !usesSection('schedules') });
   const webhooksDraft = useConfigSectionDraft('webhooks', { skip: !usesSection('webhooks') });
+  const runHistoryDraft = useConfigSectionDraft('run_history', { skip: !usesSection('run_history') });
 
   const allDrafts = useMemo(
     () => [
@@ -102,6 +104,7 @@ const FeaturesPage = memo(() => {
       notificationsDraft,
       schedulesDraft,
       webhooksDraft,
+      runHistoryDraft,
     ],
     [
       guardrailsDraft,
@@ -116,6 +119,7 @@ const FeaturesPage = memo(() => {
       notificationsDraft,
       schedulesDraft,
       webhooksDraft,
+      runHistoryDraft,
     ],
   );
   const activeDrafts = useMemo(
@@ -168,6 +172,10 @@ const FeaturesPage = memo(() => {
   );
   const webhooksFields = useMemo(
     () => schemasData?.sections?.find(s => s.id === 'webhooks')?.fields || [],
+    [schemasData],
+  );
+  const runHistoryFields = useMemo(
+    () => schemasData?.sections?.find(s => s.id === 'run_history')?.fields || [],
     [schemasData],
   );
 
@@ -368,6 +376,16 @@ const FeaturesPage = memo(() => {
             <WebhooksSection
               webhooksDraft={webhooksDraft}
               webhooksFields={webhooksFields}
+              initialBlock={deepLinkBlock}
+            />
+          </Box>
+        );
+      case 'run_history':
+        return (
+          <Box sx={styles.formScroll}>
+            <RunHistorySection
+              runHistoryDraft={runHistoryDraft}
+              runHistoryFields={runHistoryFields}
               initialBlock={deepLinkBlock}
             />
           </Box>
