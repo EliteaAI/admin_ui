@@ -30,18 +30,18 @@ const RUN_HISTORY_FIELDS = [
     key: 'record_api_runs_retention_days',
     title: 'Keep API and MCP Runs (days)',
     description:
-      'Recorded API and MCP runs older than this are deleted every night. Set 0 to keep them forever.',
+      'Off (0) by default: runs are kept forever. Set a number of days to delete older runs every night.',
     path: 'record_api_runs_retention_days',
     type: 'integer',
     section: 'run_history',
-    default: 30,
+    default: 0,
     minimum: 0,
     maximum: 3650,
   },
 ];
 
 const Harness = ({
-  initialValues = { record_api_runs: false, record_api_runs_retention_days: 30 },
+  initialValues = { record_api_runs: false, record_api_runs_retention_days: 0 },
   onChange,
 }) => {
   const [values, setValues] = useState(initialValues);
@@ -108,7 +108,7 @@ describe('Run History page', () => {
 
     expect(screen.getByText('Keep API and MCP Runs (days)')).toBeInTheDocument();
     const days = screen.getByRole('spinbutton');
-    expect(days).toHaveValue(30);
+    expect(days).toHaveValue(0); // off until an admin opts in
 
     await user.clear(days);
     await user.type(days, '7');
