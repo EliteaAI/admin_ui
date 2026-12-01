@@ -4,10 +4,8 @@ import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ClearAllOutlinedIcon from '@mui/icons-material/ClearAllOutlined';
 import CloudDownloadOutlinedIcon from '@mui/icons-material/CloudDownloadOutlined';
-import CloudSyncOutlinedIcon from '@mui/icons-material/CloudSyncOutlined';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
@@ -36,6 +34,7 @@ import {
 } from '@/api/configuration.api';
 import { ALWAYS_SHOW_PLUGIN_UPDATE } from '@/helpers/env.helpers';
 
+import PluginActionsMenu from './components/PluginActionsMenu';
 import PluginConfigDrawer from './components/PluginConfigDrawer';
 import PylonLogsDrawer from './components/PylonLogsDrawer';
 
@@ -620,15 +619,6 @@ const AdvancedSection = memo(() => {
                         >
                           View
                         </Button>
-                        <Button
-                          size="small"
-                          disabled
-                          startIcon={<RefreshOutlinedIcon sx={{ fontSize: '0.875rem' }} />}
-                          onClick={() => handleReloadPlugin(plugin.pylon_id, plugin.name)}
-                          sx={styles.actionButton}
-                        >
-                          Reload
-                        </Button>
                         {ps.checking || ps.updating ? (
                           <CircularProgress
                             size={16}
@@ -663,20 +653,16 @@ const AdvancedSection = memo(() => {
                             sx={styles.updateChip}
                           />
                         ) : null}
-                        {ALWAYS_SHOW_PLUGIN_UPDATE && !ps.updating && (
-                          <Button
-                            size="small"
-                            title="Replace plugin files from the repository even if unchanged"
-                            startIcon={<CloudSyncOutlinedIcon sx={{ fontSize: '0.875rem' }} />}
-                            onClick={() => {
-                              setRedownloadTarget({ name: plugin.name, pylonId: plugin.pylon_id });
-                              setRedownloadOpen(true);
-                            }}
-                            sx={styles.actionButton}
-                          >
-                            Redownload
-                          </Button>
-                        )}
+                        <PluginActionsMenu
+                          pluginName={plugin.name}
+                          canRedownload={ALWAYS_SHOW_PLUGIN_UPDATE}
+                          redownloadDisabled={!!(ps.checking || ps.updating)}
+                          onReload={() => handleReloadPlugin(plugin.pylon_id, plugin.name)}
+                          onRedownload={() => {
+                            setRedownloadTarget({ name: plugin.name, pylonId: plugin.pylon_id });
+                            setRedownloadOpen(true);
+                          }}
+                        />
                       </Box>
                     </Box>
                   );
