@@ -68,5 +68,8 @@ jobs:
           exit 1
 
       - name: Show version bump annotation
+        env:
+          OLD_VERSION: ${{ steps.bump_version.outputs.old_version }}
+          NEW_VERSION: ${{ steps.bump_version.outputs.new_version }}
         run: |
-          echo "::notice title=Version Bump::$TARGET_BRANCH: ${{ steps.bump_version.outputs.old_version }} -> ${{ steps.bump_version.outputs.new_version }}"
+          echo "::notice title=Version Bump::$TARGET_BRANCH: $OLD_VERSION -> $NEW_VERSION"
