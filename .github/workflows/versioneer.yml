@@ -1,7 +1,7 @@
 name: Auto-Increment Version
 
 # Runs after Build, so the version commit never races Build's own "build: dist" push.
-# A workflow_run job starts on the default branch, so pass the branch Build ran on as `ref`:
+# A workflow_run job starts on the default branch, so the job checks out the branch Build ran on:
 # otherwise a merge into release/* would bump main instead.
 on:
   workflow_run:
@@ -18,8 +18,58 @@ permissions:
 jobs:
   versioneer:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    uses: EliteaAI/actions/.github/workflows/versioneer.yml@main
-    with:
-      metadata_file: "metadata.json"
-      version_key: ".version"
-      ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+    runs-on: ubuntu-latest
+    # One bump at a time per branch; a queued one runs after, on the newer tip
+    concurrency:
+      group: versioneer-${{ github.event.workflow_run.head_branch || github.ref_name }}
+      cancel-in-progress: false
+    env:
+      TARGET_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+      METADATA_FILE: metadata.json
+    steps:
+      # The branch tip, not the run's commit: Build has pushed "build: dist" on top of it
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET_BRANCH }}
+
+      - name: Bump version in metadata file
+        id: bump_version
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          bump() {
+            current=$(jq -r '.version' "$METADATA_FILE")
+            if [[ "$current" == *.* ]]; then
+              new="${current%.*}.$(( ${current##*.} + 1 ))"
+            else
+              new="$(( current + 1 ))"
+            fi
+            jq --arg ver "$new" '.version = $ver' "$METADATA_FILE" > metadata.tmp.json
+            mv metadata.tmp.json "$METADATA_FILE"
+            git add "$METADATA_FILE"
+            git commit -m "Increment version to $new"
+          }
+
+          # A push that lands while this job runs makes ours non-fast-forward: re-read the version and retry
+          for attempt in 1 2 3; do
+            bump
+            if git push origin "HEAD:refs/heads/$TARGET_BRANCH"; then
+              echo "old_version=$current" >> "$GITHUB_OUTPUT"
+              echo "new_version=$new" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Push to $TARGET_BRANCH was rejected (attempt $attempt), retrying on the new tip"
+            git fetch origin "$TARGET_BRANCH"
+            git reset --hard "origin/$TARGET_BRANCH"
+          done
+          echo "::error::Could not push the version bump to $TARGET_BRANCH"
+          exit 1
+
+      - name: Show version bump annotation
+        env:
+          OLD_VERSION: ${{ steps.bump_version.outputs.old_version }}
+          NEW_VERSION: ${{ steps.bump_version.outputs.new_version }}
+        run: |
+          echo "::notice title=Version Bump::$TARGET_BRANCH: $OLD_VERSION -> $NEW_VERSION"
