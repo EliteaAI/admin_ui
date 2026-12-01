@@ -26,9 +26,24 @@ const RUN_HISTORY_FIELDS = [
     strict_type: true,
     default: false,
   },
+  {
+    key: 'record_api_runs_retention_days',
+    title: 'Keep API and MCP Runs (days)',
+    description:
+      'Off (0) by default: runs are kept forever. Set a number of days to delete older runs every night.',
+    path: 'record_api_runs_retention_days',
+    type: 'integer',
+    section: 'run_history',
+    default: 0,
+    minimum: 0,
+    maximum: 3650,
+  },
 ];
 
-const Harness = ({ initialValues = { record_api_runs: false }, onChange }) => {
+const Harness = ({
+  initialValues = { record_api_runs: false, record_api_runs_retention_days: 0 },
+  onChange,
+}) => {
   const [values, setValues] = useState(initialValues);
   const change = useCallback(
     (key, value) => {
@@ -69,7 +84,7 @@ describe('Run History page', () => {
   it('shows the API & MCP Runs card with the recording switch and its warning', () => {
     renderWithProviders(<Harness onChange={vi.fn()} />);
 
-    expect(within(header()).getByText('1 setting')).toBeInTheDocument();
+    expect(within(header()).getByText('2 settings')).toBeInTheDocument();
     expect(screen.getByText('Record API and MCP Runs')).toBeInTheDocument();
     expect(screen.getByText(/Adds a Run History row/)).toBeInTheDocument();
     expect(screen.getByRole('switch')).not.toBeChecked();
@@ -84,5 +99,20 @@ describe('Run History page', () => {
 
     expect(onChange).toHaveBeenLastCalledWith('record_api_runs', true);
     expect(screen.getByRole('switch')).toBeChecked();
+  });
+
+  it('shows the retention in days and reports an edit', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<Harness onChange={onChange} />);
+
+    expect(screen.getByText('Keep API and MCP Runs (days)')).toBeInTheDocument();
+    const days = screen.getByRole('spinbutton');
+    expect(days).toHaveValue(0); // off until an admin opts in
+
+    await user.clear(days);
+    await user.type(days, '7');
+
+    expect(onChange).toHaveBeenLastCalledWith('record_api_runs_retention_days', 7);
   });
 });

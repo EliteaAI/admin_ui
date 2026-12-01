@@ -5,5 +5,5 @@ export const RUN_HISTORY_CARD = {
   id: 'api_mcp_runs',
   title: 'API & MCP Runs',
   icon: ManageHistoryOutlinedIcon,
-  fieldKeys: ['record_api_runs'],
+  fieldKeys: ['record_api_runs', 'record_api_runs_retention_days'],
 };
