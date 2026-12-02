@@ -55,8 +55,6 @@ export const TOGGLEABLE_COLUMNS = [
   { field: 'memory_bytes', label: 'Memory' },
 ];
 
-// Same line as the SDK sandbox memory gate (SANDBOX_MEMORY_PRESSURE_PCT).
-export const NODE_MEMORY_WARN_PCT = 85;
 
 export const STATUS_CONFIG = {
   running: { label: 'Running', color: 'success' },
