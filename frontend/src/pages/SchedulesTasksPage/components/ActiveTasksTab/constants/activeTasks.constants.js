@@ -14,8 +14,9 @@ export const TASK_COLUMNS = [
     sortable: true,
     hideBelow: 1100,
   },
-  { field: 'started_at', label: 'Time', width: '13rem', sortable: true },
+  { field: 'started_at', label: 'Time', width: '12.5rem', sortable: true },
   { field: 'status', label: 'Status', width: '7rem', sortable: true },
+  { field: 'memory_bytes', label: 'Memory', width: '8rem', sortable: true },
   {
     field: 'user_input_preview',
     label: 'User input',
@@ -51,7 +52,9 @@ export const TOGGLEABLE_COLUMNS = [
   { field: 'task_id', label: 'Task ID' },
   { field: 'meta', label: 'Meta' },
   { field: 'runner', label: 'Runner' },
+  { field: 'memory_bytes', label: 'Memory' },
 ];
+
 
 export const STATUS_CONFIG = {
   running: { label: 'Running', color: 'success' },

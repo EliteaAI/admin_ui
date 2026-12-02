@@ -54,9 +54,58 @@ export const taskMatchesSearch = (task, lowerQuery, hidden) => {
   if (!hidden?.task_id) parts.push(task.task_id);
   if (!hidden?.meta) parts.push(task.meta);
   if (!hidden?.runner) parts.push(task.runner);
+  if (!hidden?.memory_bytes) parts.push(formatBytes(task.memory_bytes));
   const haystack = parts
     .map(v => (v == null ? '' : String(v)))
     .join(' ')
     .toLowerCase();
   return haystack.includes(lowerQuery);
+};
+
+// Reports arrive every `interval` s; older than three of them means the indexer is struggling.
+export const isStaleReport = report =>
+  report?.age_seconds != null && report.age_seconds > 3 * (report.interval || 5);
+
+export const formatBytes = bytes => {
+  if (bytes == null || Number.isNaN(Number(bytes))) return '\u2014';
+  const mb = Number(bytes) / (1024 * 1024);
+  if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
+  return `${Math.round(mb)} MB`;
+};
+
+// Per-task memory state, keyed by who runs the task (pylon_main thread vs an indexer).
+export const attachMemory = (tasks, memory) => {
+  const local = new Set(memory?.local_runner_idents || []);
+  const memTasks = memory?.tasks || {};
+  return (tasks || []).map(task => {
+    const entry = memTasks[task.task_id];
+    let memoryState = 'missing';
+    if (!memory) memoryState = 'loading';
+    else if (local.has(task.runner)) memoryState = 'thread';
+    else if (entry?.mode === 'thread') memoryState = 'indexer_thread';
+    else if (entry) memoryState = 'ok';
+    const ok = memoryState === 'ok';
+    return { ...task, memory: ok ? entry : null, memory_bytes: ok ? entry.pss_bytes : null, memoryState };
+  });
+};
+
+// Live-task runners that no indexer reply claimed.
+export const unreportedRunners = (nodes, memory) => {
+  if (!memory) return [];
+  const known = new Set([
+    ...(memory.local_runner_idents || []),
+    ...(memory.nodes || []).flatMap(n => n.runner_idents || []),
+  ]);
+  const runners = new Set((nodes || []).flatMap(n => (n.tasks || []).map(t => t.runner)).filter(Boolean));
+  return [...runners].filter(r => !known.has(r));
+};
+
+export const formatDuration = seconds => {
+  if (seconds == null || Number.isNaN(Number(seconds))) return null;
+  const total = Math.max(Math.round(Number(seconds)), 0);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m`;
+  return `${total}s`;
 };
