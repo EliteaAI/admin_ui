@@ -14,6 +14,8 @@ const IndexerHealthTooltip = memo(props => {
   const { report, health } = props;
   const { memory, pressure, age } = health.signals;
   const t = HEALTH_THRESHOLDS;
+  const hostLimit = report.limit_source === 'host';
+  const limitName = hostLimit ? 'host RAM' : 'limit';
   const styles = indexerHealthTooltipStyles();
 
   const rows = [
@@ -21,8 +23,9 @@ const IndexerHealthTooltip = memo(props => {
       name: 'Memory',
       text:
         memory.value != null
-          ? `${memory.value.toFixed(0)}% of limit (${formatBytes(report.used_net_bytes)} / ${formatBytes(report.limit_bytes)})`
-          : 'no limit set',
+          ? `${memory.value.toFixed(0)}% of ${limitName} (${formatBytes(report.used_net_bytes)} / ${formatBytes(report.limit_bytes)})` +
+            (hostLimit ? '; no container memory limit is set, so the host RAM is used' : '')
+          : 'no memory limit available',
       level: memory.level,
       lines: `amber ${t.memoryPct.degraded}%, red ${t.memoryPct.critical}%`,
     },
