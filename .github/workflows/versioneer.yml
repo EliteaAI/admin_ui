@@ -1,20 +1,25 @@
 name: Auto-Increment Version
 
+# Runs after Build, so the version commit never races the triggering Build's "build: dist" push.
+# A workflow_run job starts on the default branch, so pass the branch Build ran on as `ref`:
+# otherwise a merge into release/* would bump main instead.
 on:
   workflow_run:
     workflows: ["Build"]
     types: [completed]
     branches:
       - main
-      - 'release/**'
+      - 'release/*'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   versioneer:
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     uses: EliteaAI/actions/.github/workflows/versioneer.yml@main
     with:
       metadata_file: "metadata.json"
       version_key: ".version"
+      ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
