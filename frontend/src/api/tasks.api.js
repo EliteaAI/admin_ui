@@ -61,6 +61,14 @@ const tasksApi = adminApi.injectEndpoints({
       providesTags: ['ActiveTasks'],
     }),
 
+    // Indexers push reports every few seconds; this just reads pylon_main's cache.
+    activeTasksMemory: build.query({
+      query: () => ({
+        url: '/admin/active_tasks/administration',
+        params: { action: 'memory' },
+      }),
+    }),
+
     activeTasksRefresh: build.mutation({
       query: ({ node, scope }) => ({
         url: '/admin/active_tasks/administration',
@@ -95,6 +103,7 @@ export const {
   useTaskStopMutation,
   useLazyTaskLogsQuery,
   useActiveTasksListQuery,
+  useActiveTasksMemoryQuery,
   useActiveTasksRefreshMutation,
   useActiveTasksStopMutation,
   useTaskDumpMutation,

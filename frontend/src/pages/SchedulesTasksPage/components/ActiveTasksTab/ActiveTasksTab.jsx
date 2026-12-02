@@ -23,14 +23,21 @@ import {
 import { useMaintenanceQuery, useMaintenanceSaveMutation } from '@/api/configuration.api';
 import {
   useActiveTasksListQuery,
+  useActiveTasksMemoryQuery,
   useActiveTasksRefreshMutation,
   useActiveTasksStopMutation,
 } from '@/api/tasks.api';
 import TaskLogDrawer from '@/pages/SchedulesTasksPage/components/TaskLogDrawer';
 
 import ActiveTasksNodeCard from './components/ActiveTasksNodeCard';
+import IndexerMemoryChips from './components/IndexerMemoryChips';
 import StackDumpDrawer from './components/StackDumpDrawer';
-import { formatClockUtc, taskMatchesSearch } from './helpers/activeTasks.helpers';
+import {
+  attachMemory,
+  formatClockUtc,
+  taskMatchesSearch,
+  unreportedRunners,
+} from './helpers/activeTasks.helpers';
 
 const ActiveTasksTab = memo(props => {
   const { search = '' } = props;
@@ -41,6 +48,8 @@ const ActiveTasksTab = memo(props => {
     useActiveTasksListQuery(undefined, {
       pollingInterval: 15000,
     });
+  const { data: memoryData } = useActiveTasksMemoryQuery(undefined, { pollingInterval: 5000 });
+
   const [refreshNode] = useActiveTasksRefreshMutation();
   const [stopTask] = useActiveTasksStopMutation();
   const [snackbar, setSnackbar] = useState({
@@ -57,15 +66,22 @@ const ActiveTasksTab = memo(props => {
   const [saveMaintenance, { isLoading: pauseSaving }] = useMaintenanceSaveMutation();
   const tasksPaused = Boolean(maintenanceData?.tasks_paused);
 
+  const memory = useMemo(
+    () =>
+      memoryData?.ok ? memoryData : memoryData ? { nodes: [], tasks: {}, local_runner_idents: [] } : null,
+    [memoryData],
+  );
+  const unreported = useMemo(() => unreportedRunners(data?.nodes, memory), [data, memory]);
+
   const nodes = useMemo(() => {
-    const all = data?.nodes || [];
+    const all = (data?.nodes || []).map(node => ({ ...node, tasks: attachMemory(node.tasks, memory) }));
     const lower = search.trim().toLowerCase();
     if (!lower) return all;
     return all.map(node => ({
       ...node,
       tasks: (node.tasks || []).filter(t => taskMatchesSearch(t, lower, hiddenColumns)),
     }));
-  }, [data, search, hiddenColumns]);
+  }, [data, memory, search, hiddenColumns]);
 
   const toggleColumn = useCallback(field => {
     setHiddenColumns(prev => ({ ...prev, [field]: !prev[field] }));
@@ -214,6 +230,10 @@ const ActiveTasksTab = memo(props => {
             Last refreshed {lastRefreshed}
           </Typography>
         )}
+        <IndexerMemoryChips
+          memory={memory}
+          unreported={unreported}
+        />
         {tasksPaused && (
           <Chip
             label="New tasks paused"

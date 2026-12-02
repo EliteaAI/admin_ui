@@ -29,12 +29,16 @@ import {
   TOGGLEABLE_COLUMNS,
 } from '@/pages/SchedulesTasksPage/components/ActiveTasksTab/constants/activeTasks.constants';
 import {
+  formatBytes,
+  formatDuration,
   formatUtc,
+  isStaleReport,
   parseMeta,
   statusRank,
 } from '@/pages/SchedulesTasksPage/components/ActiveTasksTab/helpers/activeTasks.helpers';
 
 import CopyableCell from './CopyableCell';
+import TaskWarningCell from './TaskWarningCell';
 
 const ActiveTasksNodeCard = memo(props => {
   const { node, onStop, onOpenLogs, onDump, searching, hiddenColumns, onToggleColumn } = props;
@@ -111,7 +115,46 @@ const ActiveTasksNodeCard = memo(props => {
   );
 
   const renderTaskCell = useCallback(
-    (column, value) => {
+    (column, value, row) => {
+      if (column.field === 'memory_bytes') {
+        const state = row?.memoryState;
+        if (state !== 'ok') {
+          const tip =
+            state === 'thread'
+              ? 'Runs inside pylon_main; no per-task memory'
+              : state === 'indexer_thread'
+                ? 'Runs as a thread inside the indexer process; no per-task memory'
+                : state === 'loading'
+                  ? 'Loading memory\u2026'
+                  : 'Memory not reported (indexer did not answer, or the task just started or ended)';
+          return (
+            <Tooltip title={tip}>
+              <Typography
+                variant="bodyMedium"
+                color="text.disabled"
+                sx={styles.cellText}
+              >
+                {'\u2014'}
+              </Typography>
+            </Tooltip>
+          );
+        }
+        const mem = row.memory;
+        const stale = isStaleReport(mem);
+        const tip = mem.over_limit
+          ? `Using ${formatBytes(mem.pss_bytes)}, above the ${formatBytes(mem.warn_mb * 1024 * 1024)} task memory warning. ` +
+            'A heavy task can starve the other runs on this indexer. Warn only; the task keeps running.'
+          : `PSS of ${mem.processes} process${mem.processes !== 1 ? 'es' : ''} (task and its children, e.g. code sandboxes)` +
+            (stale ? ` \u2014 last report ${Math.round(mem.age_seconds)}s ago, indexer busy` : '');
+        return (
+          <TaskWarningCell
+            text={stale ? `~${formatBytes(value)}` : formatBytes(value)}
+            tooltip={tip}
+            warning={Boolean(mem.over_limit)}
+            testId="task-memory-cell"
+          />
+        );
+      }
       if (column.field === 'task_id') {
         return (
           <CopyableCell
@@ -153,6 +196,22 @@ const ActiveTasksNodeCard = memo(props => {
         );
       }
       if (column.field === 'started_at') {
+        const mem = row?.memory;
+        if (mem?.over_runtime) {
+          const runtime = formatDuration(mem.runtime_seconds);
+          return (
+            <TaskWarningCell
+              text={`running ${runtime}`}
+              tooltip={
+                `Started ${formatUtc(value)}; running for ${runtime}, above the ${mem.runtime_warn_min} min task runtime warning. ` +
+                'Very long runs are often stuck or looping; use Stack dump to check. ' +
+                'Warn only; the task keeps running.'
+              }
+              warning
+              testId="task-runtime-cell"
+            />
+          );
+        }
         return (
           <Typography
             variant="bodyMedium"
