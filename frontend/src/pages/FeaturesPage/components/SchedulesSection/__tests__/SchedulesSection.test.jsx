@@ -134,14 +134,26 @@ describe('Schedules page', () => {
     const cards = [
       ['Schedule Settings', '6 settings'],
       ['Agent Schedules', '2 settings'],
-      ['Pipeline Schedules', '3 settings'],
-      ['Index Schedules', '5 settings'],
+      ['Pipeline Schedules', '2 settings'],
+      ['Index Schedules', '4 settings'],
     ];
     const headers = screen.getAllByRole('button');
 
     expect(headers.map(header => header.textContent)).toEqual(cards.map(([title, count]) => title + count));
     headers.forEach(header => expect(header).toHaveAttribute('aria-expanded', 'false'));
     expect(SCHEDULES_CARDS.map(card => card.title)).toEqual(cards.map(([title]) => title));
+  });
+
+  it('lists no legacy step flag in any card, even when the backend still sends the field', () => {
+    const legacyKeys = ['schedules_legacy_step_enabled', 'legacy_index_step_enabled'];
+
+    expect(SCHEDULES_FIELDS.map(field => field.key)).toEqual(expect.arrayContaining(legacyKeys));
+    SCHEDULES_CARDS.forEach(card => legacyKeys.forEach(key => expect(card.fieldKeys).not.toContain(key)));
+
+    setup();
+
+    expect(screen.queryByText('Legacy pipeline step')).not.toBeInTheDocument();
+    expect(screen.queryByText('Legacy index step')).not.toBeInTheDocument();
   });
 
   it('lists the schedule settings in display order with their saved values', async () => {
