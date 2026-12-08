@@ -177,6 +177,20 @@ describe('run now', () => {
     );
   });
 
+  it('says the agents joined a running job', async () => {
+    const { user } = await setup({
+      extra: {
+        [`POST ${SETTINGS_PATH}`]: ok({ started: false, joined: true, job_id: 4, counters: { queued: 3 } }),
+      },
+    });
+
+    await user.click(screen.getByTestId('eval-auto-run-now'));
+
+    expect(await screen.findByTestId('eval-auto-notice')).toHaveTextContent(
+      '3 agent(s) added to job 4, which was already running.',
+    );
+  });
+
   it('reports a job that is still running', async () => {
     const { user } = await setup({
       extra: { [`POST ${SETTINGS_PATH}`]: fail(409, { started: false, reason: 'job_running', job_id: 3 }) },

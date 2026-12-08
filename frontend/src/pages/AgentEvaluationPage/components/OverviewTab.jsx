@@ -83,9 +83,13 @@ const OverviewTab = memo(props => {
   const handleRunNow = useCallback(async () => {
     try {
       const result = await runNow().unwrap();
+      const queued = result.counters?.queued ?? 0;
       setNotice({
         severity: 'success',
-        message: `Job ${result.job_id} started: ${result.counters?.queued ?? 0} agent(s) queued. The counters update as agents finish; reload to see them.`,
+        // A project's monitoring Run now may have opened the job first; the environment's agents join it
+        message: result.joined
+          ? `${queued} agent(s) added to job ${result.job_id}, which was already running. The counters update as agents finish; reload to see them.`
+          : `Job ${result.job_id} started: ${queued} agent(s) queued. The counters update as agents finish; reload to see them.`,
       });
     } catch (err) {
       const reason = err?.data?.reason;

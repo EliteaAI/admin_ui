@@ -64,6 +64,8 @@ const SCHEDULES_FIELDS = [
   integerField('schedules_approval_wait_hours', 'Approval wait hours'),
   cronField('eval_auto_run_cron', 'Evaluation cron', 'eval_auto_run_enabled'),
   booleanField('eval_auto_run_enabled', 'Scheduled evaluation enabled'),
+  booleanField('eval_monitoring_run_enabled', 'Scheduled monitoring enabled'),
+  cronField('eval_monitoring_run_cron', 'Monitoring cron', 'eval_monitoring_run_enabled'),
 ];
 
 const SAVED_VALUES = {
@@ -79,6 +81,8 @@ const SAVED_VALUES = {
   index_scheduling_cron: '0 * * * *',
   eval_auto_run_enabled: false,
   eval_auto_run_cron: '17 2 * * 0',
+  eval_monitoring_run_enabled: true,
+  eval_monitoring_run_cron: '47 2 * * 0',
 };
 
 const Harness = ({ initialValues, onChange }) => {
@@ -133,7 +137,7 @@ describe('Schedules page', () => {
 
     const cards = [
       ['Schedule Settings', '6 settings'],
-      ['Agent Schedules', '2 settings'],
+      ['Agent Schedules', '3 settings'],
       ['Pipeline Schedules', '2 settings'],
       ['Index Schedules', '4 settings'],
     ];
@@ -210,7 +214,7 @@ describe('Schedules page', () => {
     expect(screen.getByText('Agent schedules enabled')).toBeInTheDocument();
     expect(screen.getByText('Agent Evaluation Scheduling Enabled')).toBeInTheDocument();
     expect(screen.queryByText('Scheduled evaluation enabled')).not.toBeInTheDocument();
-    expect(titles).toHaveLength(2);
+    expect(titles).toHaveLength(3);
     expect(
       screen
         .getByText('Agent schedules enabled')
@@ -225,11 +229,29 @@ describe('Schedules page', () => {
     expect(screen.queryByDisplayValue('17 2 * * 0')).not.toBeInTheDocument();
     expect(screen.queryByText('Agent Evaluation Scheduling Cron')).not.toBeInTheDocument();
 
-    await user.click(screen.getAllByRole('switch').at(-1));
+    await user.click(screen.getAllByRole('switch').at(1));
 
     expect(onChange).toHaveBeenLastCalledWith('eval_auto_run_enabled', true);
     expect(screen.getByDisplayValue('17 2 * * 0')).toBeInTheDocument();
     expect(screen.getByText('Agent Evaluation Scheduling Cron')).toBeInTheDocument();
+  });
+
+  it('shows the monitoring switch on by default with its cron, after the evaluation switch', async () => {
+    const { onChange, user } = setup();
+    await user.click(blockHeader('Agent Schedules'));
+
+    expect(screen.getByText('Agent Monitoring Scheduling Enabled')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('47 2 * * 0')).toBeInTheDocument();
+    expect(
+      screen
+        .getByText('Agent Evaluation Scheduling Enabled')
+        .compareDocumentPosition(screen.getByText('Agent Monitoring Scheduling Enabled')),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await user.click(screen.getAllByRole('switch').at(-1));
+
+    expect(onChange).toHaveBeenLastCalledWith('eval_monitoring_run_enabled', false);
+    expect(screen.queryByDisplayValue('47 2 * * 0')).not.toBeInTheDocument();
   });
 
   it('keeps the webhook settings out of the schedules cards', () => {
