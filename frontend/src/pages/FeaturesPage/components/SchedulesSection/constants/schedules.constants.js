@@ -36,7 +36,7 @@ export const SCHEDULES_CARDS = [
     id: 'pipeline_schedules',
     title: 'Pipeline Schedules',
     icon: AccountTreeOutlinedIcon,
-    fieldKeys: ['pipeline_scheduling_enabled', 'pipeline_scheduling_cron', 'schedules_legacy_step_enabled'],
+    fieldKeys: ['pipeline_scheduling_enabled', 'pipeline_scheduling_cron'],
   },
   {
     id: 'index_schedules',
@@ -45,7 +45,6 @@ export const SCHEDULES_CARDS = [
     fieldKeys: [
       'toolkit_index_scheduling_enabled',
       'toolkit_index_min_interval_minutes',
-      'legacy_index_step_enabled',
       'index_scheduling_enabled',
       'index_scheduling_cron',
     ],
