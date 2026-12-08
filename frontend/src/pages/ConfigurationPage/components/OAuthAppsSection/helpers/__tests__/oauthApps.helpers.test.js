@@ -7,8 +7,10 @@ import {
   parseScopes,
   providerOf,
   scopesFieldText,
+  supportsCheckConnection,
   toForm,
   typesMissingScopes,
+  usesDiscoveryEndpoint,
 } from '@/pages/ConfigurationPage/components/OAuthAppsSection/helpers/oauthApps.helpers';
 
 // A catalog as the backend builds it from the credential schemas
@@ -96,5 +98,52 @@ describe('free-text scope field', () => {
   it('shows the form scopes when nothing was typed or they changed elsewhere', () => {
     expect(scopesFieldText(undefined, ['User.Read'])).toBe('User.Read');
     expect(scopesFieldText('', ['User.Read', 'Mail.Read'])).toBe('User.Read Mail.Read');
+  });
+});
+
+describe('self-hosted providers (#7914)', () => {
+  const DC = {
+    id: 'atlassian_dc',
+    label: 'Atlassian Data Center',
+    default_discovery_endpoint: '',
+    self_hosted: true,
+    credential_types: [
+      { type: 'jira', label: 'Jira', options: [{ value: 'WRITE' }], default_scopes: ['WRITE'] },
+    ],
+  };
+
+  it('starts with an empty instance URL and the provider default scopes', () => {
+    const form = emptyForm(DC);
+    expect(form.instance_url).toBe('');
+    expect(form.oauth_discovery_endpoint).toBe('');
+    expect(form.scopes).toEqual({ jira: ['WRITE'] });
+  });
+
+  it('loads the saved instance URL and tolerates a null discovery endpoint', () => {
+    const form = toForm([DC], {
+      provider: 'atlassian_dc',
+      instance_url: 'https://jira.corp.test',
+      oauth_discovery_endpoint: null,
+    });
+    expect(form.instance_url).toBe('https://jira.corp.test');
+    expect(form.oauth_discovery_endpoint).toBe('');
+  });
+});
+
+describe('provider flags with an older backend', () => {
+  it('keeps the discovery endpoint and Test connection when the flags are missing', () => {
+    expect(usesDiscoveryEndpoint(PROVIDER)).toBe(true);
+    expect(supportsCheckConnection(PROVIDER)).toBe(true);
+  });
+
+  it('opts out only on an explicit false', () => {
+    const atlassian = { ...PROVIDER, uses_discovery_endpoint: false, supports_check_connection: false };
+    expect(usesDiscoveryEndpoint(atlassian)).toBe(false);
+    expect(supportsCheckConnection(atlassian)).toBe(false);
+  });
+
+  it('is off when no provider is loaded', () => {
+    expect(usesDiscoveryEndpoint(null)).toBe(false);
+    expect(supportsCheckConnection(null)).toBe(false);
   });
 });
