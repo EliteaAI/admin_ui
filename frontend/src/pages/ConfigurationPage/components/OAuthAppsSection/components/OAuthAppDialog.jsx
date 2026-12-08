@@ -16,6 +16,7 @@ import {
   MenuItem,
   Switch,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 
@@ -491,13 +492,25 @@ const OAuthAppDialog = memo(props => {
         </Alert>
       )}
       <DialogActions>
-        <Button
-          onClick={handleCheck}
-          disabled={isSaving || isChecking || !isValid}
-          sx={styles.checkButton}
+        <Tooltip
+          title={
+            provider && !provider.supports_check_connection
+              ? `Test connection is not available for ${provider.label} apps. A successful sign-in confirms the app.`
+              : ''
+          }
         >
-          {isChecking ? 'Testing...' : 'Test connection'}
-        </Button>
+          <Box
+            component="span"
+            sx={styles.checkButton}
+          >
+            <Button
+              onClick={handleCheck}
+              disabled={isSaving || isChecking || !isValid || !provider?.supports_check_connection}
+            >
+              {isChecking ? 'Testing...' : 'Test connection'}
+            </Button>
+          </Box>
+        </Tooltip>
         <Button
           onClick={handleClose}
           disabled={isSaving}
