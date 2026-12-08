@@ -98,3 +98,32 @@ describe('free-text scope field', () => {
     expect(scopesFieldText('', ['User.Read', 'Mail.Read'])).toBe('User.Read Mail.Read');
   });
 });
+
+describe('self-hosted providers (#7914)', () => {
+  const DC = {
+    id: 'atlassian_dc',
+    label: 'Atlassian Data Center',
+    default_discovery_endpoint: '',
+    self_hosted: true,
+    credential_types: [
+      { type: 'jira', label: 'Jira', options: [{ value: 'WRITE' }], default_scopes: ['WRITE'] },
+    ],
+  };
+
+  it('starts with an empty instance URL and the provider default scopes', () => {
+    const form = emptyForm(DC);
+    expect(form.instance_url).toBe('');
+    expect(form.oauth_discovery_endpoint).toBe('');
+    expect(form.scopes).toEqual({ jira: ['WRITE'] });
+  });
+
+  it('loads the saved instance URL and tolerates a null discovery endpoint', () => {
+    const form = toForm([DC], {
+      provider: 'atlassian_dc',
+      instance_url: 'https://jira.corp.test',
+      oauth_discovery_endpoint: null,
+    });
+    expect(form.instance_url).toBe('https://jira.corp.test');
+    expect(form.oauth_discovery_endpoint).toBe('');
+  });
+});

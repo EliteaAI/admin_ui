@@ -135,7 +135,11 @@ const OAuthAppDialog = memo(props => {
       provider: form.provider,
       name: form.name.trim(),
       client_id: form.client_id.trim(),
-      oauth_discovery_endpoint: form.oauth_discovery_endpoint.trim(),
+      ...(provider?.uses_discovery_endpoint && {
+        oauth_discovery_endpoint: form.oauth_discovery_endpoint.trim(),
+      }),
+      // Fixed after creation: sent on create only
+      ...(provider?.self_hosted && !isEdit && { instance_url: form.instance_url.trim() }),
       // Scopes of a switched-off type are kept, so switching it on again restores them
       scopes: form.scopes,
       credential_types: form.credential_types,
@@ -146,7 +150,7 @@ const OAuthAppDialog = memo(props => {
       // Omitted on edit unless replaced: the backend keeps the stored secret
       ...(replaceSecret && { client_secret: form.client_secret }),
     }),
-    [form, replaceSecret],
+    [form, isEdit, provider, replaceSecret],
   );
 
   const handleCheck = useCallback(async () => {
@@ -180,8 +184,9 @@ const OAuthAppDialog = memo(props => {
   // The stored secret only ever goes to the authority it was saved with: a changed endpoint needs it again
   const endpointChanged =
     isEdit &&
-    form.oauth_discovery_endpoint.trim().replace(/\/+$/, '').toLowerCase() !==
-      initialForm.oauth_discovery_endpoint.trim().replace(/\/+$/, '').toLowerCase();
+    Boolean(provider?.uses_discovery_endpoint) &&
+    (form.oauth_discovery_endpoint ?? '').trim().replace(/\/+$/, '').toLowerCase() !==
+      (initialForm.oauth_discovery_endpoint ?? '').trim().replace(/\/+$/, '').toLowerCase();
   const needsSecret = endpointChanged && !replaceSecret;
 
   const missingScopes = typesMissingScopes(provider, form);
@@ -190,7 +195,8 @@ const OAuthAppDialog = memo(props => {
     missingScopes.length === 0 &&
     form.name.trim() &&
     form.client_id.trim() &&
-    form.oauth_discovery_endpoint.trim() &&
+    (!provider.uses_discovery_endpoint || form.oauth_discovery_endpoint.trim()) &&
+    (!provider.self_hosted || form.instance_url.trim()) &&
     form.credential_types.length > 0 &&
     form.allowed_project_ids.length > 0 &&
     (!replaceSecret || form.client_secret.trim()) &&
@@ -346,20 +352,38 @@ const OAuthAppDialog = memo(props => {
                 </Button>
               </Box>
             )}
-            <TextField
-              label="OAuth discovery endpoint"
-              error={needsSecret}
-              helperText={
-                needsSecret
-                  ? 'Replace the client secret to use a new endpoint: the stored secret stays with the saved one.'
-                  : provider.discovery_endpoint_hint
-              }
-              value={form.oauth_discovery_endpoint}
-              onChange={event => setField('oauth_discovery_endpoint', event.target.value)}
-              required
-              fullWidth
-              size="small"
-            />
+            {provider.self_hosted && (
+              <TextField
+                label="Instance URL"
+                helperText={
+                  isEdit
+                    ? 'Fixed after creation: the client secret is sent only to this instance. Create a new app for another instance.'
+                    : provider.instance_url_hint
+                }
+                value={form.instance_url}
+                onChange={event => setField('instance_url', event.target.value)}
+                disabled={isEdit}
+                required
+                fullWidth
+                size="small"
+              />
+            )}
+            {provider.uses_discovery_endpoint && (
+              <TextField
+                label="OAuth discovery endpoint"
+                error={needsSecret}
+                helperText={
+                  needsSecret
+                    ? 'Replace the client secret to use a new endpoint: the stored secret stays with the saved one.'
+                    : provider.discovery_endpoint_hint
+                }
+                value={form.oauth_discovery_endpoint}
+                onChange={event => setField('oauth_discovery_endpoint', event.target.value)}
+                required
+                fullWidth
+                size="small"
+              />
+            )}
 
             <FormLabel>Credential types and scopes</FormLabel>
             <Typography

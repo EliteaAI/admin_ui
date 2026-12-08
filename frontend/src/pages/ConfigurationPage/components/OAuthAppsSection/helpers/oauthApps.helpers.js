@@ -44,6 +44,7 @@ export const emptyForm = provider => ({
   client_id: '',
   client_secret: '',
   oauth_discovery_endpoint: provider?.default_discovery_endpoint ?? '',
+  instance_url: '',
   scopes: formScopes(provider),
   credential_types: defaultCredentialTypes(provider),
   auto_refresh_token: true,
@@ -61,6 +62,8 @@ export const toForm = (providers, app) => {
     provider: provider?.id ?? app.provider,
     // Write-only: the stored secret is never sent to the browser
     client_secret: '',
+    oauth_discovery_endpoint: app.oauth_discovery_endpoint ?? '',
+    instance_url: app.instance_url ?? '',
     scopes: formScopes(provider, app.scopes),
     // Unset on saved apps means the provider's default types (opt-in types off)
     credential_types: app.credential_types ?? defaultCredentialTypes(provider),

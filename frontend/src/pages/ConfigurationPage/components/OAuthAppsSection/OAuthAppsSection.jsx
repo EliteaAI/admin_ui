@@ -91,8 +91,10 @@ const OAuthAppsSection = memo(() => {
           <Typography
             variant="bodyMedium"
             sx={styles.cellText}
+            title={row.instance_url || undefined}
           >
             {providerOf(providers, row.provider)?.label ?? row.provider ?? '-'}
+            {row.instance_url ? ` (${row.instance_url.replace(/^https?:\/\//, '')})` : ''}
           </Typography>
         );
       }
