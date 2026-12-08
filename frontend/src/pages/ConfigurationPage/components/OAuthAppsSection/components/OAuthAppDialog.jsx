@@ -34,8 +34,10 @@ import {
   parseScopes,
   providerOf,
   scopesFieldText,
+  supportsCheckConnection,
   toForm,
   typesMissingScopes,
+  usesDiscoveryEndpoint,
 } from '@/pages/ConfigurationPage/components/OAuthAppsSection/helpers/oauthApps.helpers';
 
 import ScopeOption from './ScopeOption';
@@ -136,7 +138,7 @@ const OAuthAppDialog = memo(props => {
       provider: form.provider,
       name: form.name.trim(),
       client_id: form.client_id.trim(),
-      ...(provider?.uses_discovery_endpoint && {
+      ...(usesDiscoveryEndpoint(provider) && {
         oauth_discovery_endpoint: form.oauth_discovery_endpoint.trim(),
       }),
       // Fixed after creation: sent on create only
@@ -185,7 +187,7 @@ const OAuthAppDialog = memo(props => {
   // The stored secret only ever goes to the authority it was saved with: a changed endpoint needs it again
   const endpointChanged =
     isEdit &&
-    Boolean(provider?.uses_discovery_endpoint) &&
+    usesDiscoveryEndpoint(provider) &&
     (form.oauth_discovery_endpoint ?? '').trim().replace(/\/+$/, '').toLowerCase() !==
       (initialForm.oauth_discovery_endpoint ?? '').trim().replace(/\/+$/, '').toLowerCase();
   const needsSecret = endpointChanged && !replaceSecret;
@@ -196,7 +198,7 @@ const OAuthAppDialog = memo(props => {
     missingScopes.length === 0 &&
     form.name.trim() &&
     form.client_id.trim() &&
-    (!provider.uses_discovery_endpoint || form.oauth_discovery_endpoint.trim()) &&
+    (!usesDiscoveryEndpoint(provider) || form.oauth_discovery_endpoint.trim()) &&
     (!provider.self_hosted || form.instance_url.trim()) &&
     form.credential_types.length > 0 &&
     form.allowed_project_ids.length > 0 &&
@@ -369,7 +371,7 @@ const OAuthAppDialog = memo(props => {
                 size="small"
               />
             )}
-            {provider.uses_discovery_endpoint && (
+            {usesDiscoveryEndpoint(provider) && (
               <TextField
                 label="OAuth discovery endpoint"
                 error={needsSecret}
@@ -494,7 +496,7 @@ const OAuthAppDialog = memo(props => {
       <DialogActions>
         <Tooltip
           title={
-            provider && !provider.supports_check_connection
+            provider && !supportsCheckConnection(provider)
               ? `Test connection is not available for ${provider.label} apps. A successful sign-in confirms the app.`
               : ''
           }
@@ -505,7 +507,7 @@ const OAuthAppDialog = memo(props => {
           >
             <Button
               onClick={handleCheck}
-              disabled={isSaving || isChecking || !isValid || !provider?.supports_check_connection}
+              disabled={isSaving || isChecking || !isValid || !supportsCheckConnection(provider)}
             >
               {isChecking ? 'Testing...' : 'Test connection'}
             </Button>

@@ -7,8 +7,10 @@ import {
   parseScopes,
   providerOf,
   scopesFieldText,
+  supportsCheckConnection,
   toForm,
   typesMissingScopes,
+  usesDiscoveryEndpoint,
 } from '@/pages/ConfigurationPage/components/OAuthAppsSection/helpers/oauthApps.helpers';
 
 // A catalog as the backend builds it from the credential schemas
@@ -125,5 +127,23 @@ describe('self-hosted providers (#7914)', () => {
     });
     expect(form.instance_url).toBe('https://jira.corp.test');
     expect(form.oauth_discovery_endpoint).toBe('');
+  });
+});
+
+describe('provider flags with an older backend', () => {
+  it('keeps the discovery endpoint and Test connection when the flags are missing', () => {
+    expect(usesDiscoveryEndpoint(PROVIDER)).toBe(true);
+    expect(supportsCheckConnection(PROVIDER)).toBe(true);
+  });
+
+  it('opts out only on an explicit false', () => {
+    const atlassian = { ...PROVIDER, uses_discovery_endpoint: false, supports_check_connection: false };
+    expect(usesDiscoveryEndpoint(atlassian)).toBe(false);
+    expect(supportsCheckConnection(atlassian)).toBe(false);
+  });
+
+  it('is off when no provider is loaded', () => {
+    expect(usesDiscoveryEndpoint(null)).toBe(false);
+    expect(supportsCheckConnection(null)).toBe(false);
   });
 });

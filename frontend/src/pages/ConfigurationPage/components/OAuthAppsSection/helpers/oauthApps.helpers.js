@@ -69,3 +69,10 @@ export const toForm = (providers, app) => {
     credential_types: app.credential_types ?? defaultCredentialTypes(provider),
   };
 };
+
+// An older backend sends neither flag: keep the Entra behaviour (endpoint and test), opt out only on false
+export const usesDiscoveryEndpoint = provider =>
+  Boolean(provider) && provider.uses_discovery_endpoint !== false;
+
+export const supportsCheckConnection = provider =>
+  Boolean(provider) && provider.supports_check_connection !== false;
