@@ -23,13 +23,14 @@ const evalAutoApi = adminApi.injectEndpoints({
     }),
 
     evalAutoItems: build.query({
-      query: ({ projectId, status, reason, mode, search, limit, offset } = {}) => ({
+      query: ({ projectId, status, reason, mode, source, search, limit, offset } = {}) => ({
         url: ITEMS_BASE,
         params: {
           ...(projectId && { project_id: projectId }),
           ...(status && { status }),
           ...(reason && { reason }),
           ...(mode && { mode }),
+          ...(source && { source }),
           ...(search && { search }),
           limit,
           offset,

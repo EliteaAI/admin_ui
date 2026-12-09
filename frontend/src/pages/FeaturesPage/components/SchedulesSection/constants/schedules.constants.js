@@ -39,6 +39,12 @@ export const SCHEDULES_CARDS = [
       eval_monitoring_run_enabled: 'Agent Monitoring Scheduling Enabled',
       eval_monitoring_run_cron: 'Agent Monitoring Scheduling Cron',
     },
+    // Frontend-only help: what the monitoring switch stops, now that the environment schedule no longer
+    // evaluates the picks while it is off
+    fieldDescriptions: {
+      eval_monitoring_run_enabled:
+        "Evaluates the agents project admins picked on their project's Monitoring page, on the cron below. Off stops every scheduled monitoring run, including the picks the environment schedule would otherwise add; project admins can still use Run now.",
+    },
   },
   {
     id: 'pipeline_schedules',

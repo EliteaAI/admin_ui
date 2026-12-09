@@ -180,6 +180,29 @@ describe('filters', () => {
     expect(onModeChange).toHaveBeenCalledWith('live');
   });
 
+  it("says where each result came from: a project's monitoring pick or the environment selection", async () => {
+    await setup({
+      items: [makeItem({ id: 11, source: 'monitoring' }), makeItem({ id: 12, source: 'environment' })],
+    });
+
+    expect(await screen.findByTestId('eval-auto-source-11')).toHaveTextContent('Monitoring');
+    expect(screen.getByTestId('eval-auto-source-11')).toHaveAttribute(
+      'title',
+      "Picked on the project's Monitoring page",
+    );
+    expect(screen.getByTestId('eval-auto-source-12')).toHaveTextContent('Environment');
+  });
+
+  it('sends the picked source, back on the first page', async () => {
+    const { calls, user } = await setup();
+
+    await user.click(screen.getByTestId('eval-auto-source-filter'));
+    await user.click(await screen.findByTestId('eval-auto-source-option-monitoring'));
+    await waitFor(() =>
+      expect(listCalls(calls).at(-1).params).toEqual({ source: 'monitoring', limit: '20', offset: '0' }),
+    );
+  });
+
   it('sends a project id only once it is a positive integer', async () => {
     const { calls, user } = await setup();
 

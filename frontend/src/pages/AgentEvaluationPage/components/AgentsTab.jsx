@@ -8,10 +8,12 @@ import { useDebounceValue } from '@/hooks/useDebounceValue.hooks';
 import {
   ITEM_MODE_OPTIONS,
   REASON_OPTIONS,
+  SOURCE_OPTIONS,
   STATUS_CONFIG,
   STATUS_OPTIONS,
   modeLabel,
   reasonLabel,
+  sourceLabel,
 } from '@/pages/AgentEvaluationPage/helpers/evalAuto.helpers';
 
 import AgentHistoryDrawer from './AgentHistoryDrawer';
@@ -21,7 +23,7 @@ const DEFAULT_PAGE_SIZE = 20;
 // Matches the admin API's limit, so a pasted long string never turns into a 400.
 const SEARCH_MAX_LENGTH = 200;
 
-/** Each agent's latest scheduled result, filtered by name, status, reason, mode and project, with one agent's history in a drawer. */
+/** Each agent's latest scheduled result, filtered by name, status, reason, mode, source and project, with one agent's history in a drawer. */
 const AgentsTab = memo(props => {
   const { status, onStatusChange, mode = '', onModeChange } = props;
 
@@ -32,6 +34,7 @@ const AgentsTab = memo(props => {
   const [searchText, setSearchText] = useState('');
   const search = useDebounceValue(searchText, 300).trim();
   const [reason, setReason] = useState('');
+  const [source, setSource] = useState('');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [openItem, setOpenItem] = useState(null);
@@ -41,7 +44,7 @@ const AgentsTab = memo(props => {
     /^\d+$/.test(debouncedProject) && Number(debouncedProject) > 0 ? Number(debouncedProject) : null;
 
   const { data, isLoading, isError } = useEvalAutoItemsQuery(
-    { projectId, status, reason, mode, search, limit: pageSize, offset: page * pageSize },
+    { projectId, status, reason, mode, source, search, limit: pageSize, offset: page * pageSize },
     { refetchOnMountOrArgChange: true },
   );
   const rows = data?.items ?? [];
@@ -57,6 +60,11 @@ const AgentsTab = memo(props => {
 
   const handleReasonChange = useCallback(event => {
     setReason(event.target.value);
+    setPage(0);
+  }, []);
+
+  const handleSourceChange = useCallback(event => {
+    setSource(event.target.value);
     setPage(0);
   }, []);
 
@@ -89,7 +97,7 @@ const AgentsTab = memo(props => {
   let emptyMessage = null;
   if (!isLoading && !isError && rows.length === 0) {
     emptyMessage =
-      status || reason || mode || search || projectId
+      status || reason || mode || source || search || projectId
         ? 'No agents match the filters.'
         : 'No agent has been evaluated on schedule yet.';
   }
@@ -194,6 +202,37 @@ const AgentsTab = memo(props => {
               data-testid={`eval-auto-mode-option-${option}`}
             >
               {modeLabel(option)}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+      <FormControl
+        size="small"
+        sx={styles.filter}
+      >
+        <InputLabel
+          shrink
+          id="eval-auto-source-label"
+        >
+          Source
+        </InputLabel>
+        <Select
+          labelId="eval-auto-source-label"
+          label="Source"
+          value={source}
+          onChange={handleSourceChange}
+          displayEmpty
+          notched
+          SelectDisplayProps={{ 'data-testid': 'eval-auto-source-filter' }}
+        >
+          <MenuItem value="">Any source</MenuItem>
+          {SOURCE_OPTIONS.map(option => (
+            <MenuItem
+              key={option}
+              value={option}
+              data-testid={`eval-auto-source-option-${option}`}
+            >
+              {sourceLabel(option)}
             </MenuItem>
           ))}
         </Select>

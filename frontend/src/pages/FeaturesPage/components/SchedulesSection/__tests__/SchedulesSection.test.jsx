@@ -236,6 +236,18 @@ describe('Schedules page', () => {
     expect(screen.getByText('Agent Evaluation Scheduling Cron')).toBeInTheDocument();
   });
 
+  it('says the monitoring switch stops every scheduled monitoring run, not Run now', async () => {
+    const { user } = setup();
+    await user.click(blockHeader('Agent Schedules'));
+
+    expect(
+      screen.getByText(
+        /Off stops every scheduled monitoring run, including the picks the environment schedule/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/project admins can still use Run now/)).toBeInTheDocument();
+  });
+
   it('shows the monitoring switch on by default with its cron, after the evaluation switch', async () => {
     const { onChange, user } = setup();
     await user.click(blockHeader('Agent Schedules'));

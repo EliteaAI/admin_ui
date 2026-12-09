@@ -34,7 +34,8 @@ import {
 import SettingSelect from './SettingSelect';
 
 // Settings saved before history evaluation existed carry no mode; they run live.
-const withDefaults = stored => ({ mode: 'live', ...stored });
+// A core that predates the monitoring switch has monitoring on, so an untouched form sends nothing for it
+const withDefaults = stored => ({ mode: 'live', monitoring_enabled: true, ...stored });
 
 const toForm = saved => ({
   ...saved,
@@ -61,6 +62,7 @@ const toSettings = (form, saved) => ({
   project_scope_mode: form.project_scope_mode,
   project_ids: parseProjectIds(form.projectIdsText),
   include_personal_projects: form.include_personal_projects,
+  monitoring_enabled: form.monitoring_enabled,
   dataset_policy: form.dataset_policy,
   mode: form.mode,
   ...toHistorySettings(form, saved),
@@ -177,6 +179,29 @@ const ConfigurationForm = memo(props => {
         }
         label="Include personal projects"
       />
+
+      <Typography variant="headingSmall">Project monitoring</Typography>
+      <Box sx={styles.switchWithHelp}>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={Boolean(form.monitoring_enabled)}
+              onChange={event => setField('monitoring_enabled', event.target.checked)}
+              disabled={!canEdit}
+              slotProps={{ input: { 'data-testid': 'eval-auto-monitoring-enabled' } }}
+            />
+          }
+          label="Project agent monitoring"
+        />
+        <Typography
+          variant="bodySmall"
+          color="text.secondary"
+          data-testid="eval-auto-monitoring-help"
+        >
+          Off stops every monitoring run and Analyze with AI in all projects; project admins&apos; picks are
+          kept. Projects excluded by the scope above are not monitored either.
+        </Typography>
+      </Box>
 
       <Typography variant="headingSmall">Datasets</Typography>
       <FormControl
@@ -351,6 +376,7 @@ ConfigurationForm.displayName = 'ConfigurationForm';
 
 /** @type {MuiSx} */
 const configurationFormStyles = () => ({
+  switchWithHelp: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start' },
   root: {
     display: 'flex',
     flexDirection: 'column',

@@ -77,6 +77,7 @@ export const makeSettings = (overrides = {}) => ({
   project_scope_mode: 'all',
   project_ids: [],
   include_personal_projects: false,
+  monitoring_enabled: true,
   dataset_policy: 'agent_first',
   max_agents_per_job: 200,
   max_cases_per_agent: 10,
