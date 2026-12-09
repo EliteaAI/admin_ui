@@ -25,7 +25,7 @@ export default ({ mode }) => {
       port: 5174,
       proxy: {
         '/api': {
-          target: VITE_DEV_SERVER || 'http://192.168.68.115',
+          target: VITE_DEV_SERVER || 'http://localhost',
           changeOrigin: true,
           secure: false,
           ws: true,
