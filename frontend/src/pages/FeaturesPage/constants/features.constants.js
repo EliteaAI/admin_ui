@@ -76,6 +76,7 @@ export const LEGACY_SECTION_REDIRECTS = {
   chat_sharing: { page: 'chat_configuration', block: 'chat_sharing' },
   midturn_injection: { page: 'chat_configuration', block: 'midturn_injection' },
   next_input_suggestion: { page: 'chat_configuration', block: 'next_input_suggestion' },
+  chat_recap: { page: 'chat_configuration', block: 'chat_recap' },
   code_mode: { page: 'chat_configuration', block: 'code_mode' },
   agent_publishing: { page: 'publishing', block: 'agent_publishing' },
   skill_publishing: { page: 'publishing', block: 'skill_publishing' },

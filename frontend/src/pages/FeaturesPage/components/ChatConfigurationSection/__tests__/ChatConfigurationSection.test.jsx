@@ -25,6 +25,21 @@ const GUARDRAILS_FIELDS = [
     maximum: 60,
   },
   {
+    key: 'is_chat_recap_enabled',
+    title: 'Enable Chat Recap',
+    path: 'chat_recap_guardrail.is_enabled',
+    type: 'boolean',
+    section: 'guardrails',
+  },
+  {
+    key: 'chat_recap_min_turns',
+    title: 'Recap Minimum Turns',
+    path: 'chat_recap_guardrail.min_turns',
+    type: 'integer',
+    section: 'guardrails',
+    visible_when: { field: 'is_chat_recap_enabled', value: true },
+  },
+  {
     key: 'max_conversation_starters',
     title: 'Max Chat Starters per Version',
     path: 'conversation_starters_guardrail.max_per_version',
@@ -102,5 +117,26 @@ describe('Chat Configuration — Chat Starters block', () => {
     await user.type(input, '7');
 
     expect(onChange).toHaveBeenLastCalledWith('max_conversation_starters', 7);
+  });
+});
+
+describe('Chat Configuration — Chat Recap block', () => {
+  it('shows a collapsed Chat Recap block next to Next-input Suggestions with its toggle inside', async () => {
+    const { user } = setup();
+
+    const block = blockHeader('Chat Recap');
+    // Dependent settings stay hidden (and uncounted) while the toggle is off
+    expect(within(block).getByText('1 setting')).toBeInTheDocument();
+    expect(block).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(block);
+    const content = document.getElementById(block.getAttribute('aria-controls'));
+    expect(within(content).getByText('Enable Chat Recap')).toBeInTheDocument();
+  });
+
+  it('counts the dependent settings once the toggle is on', () => {
+    setup({ max_conversation_starters: 4, is_chat_recap_enabled: true });
+
+    expect(within(blockHeader('Chat Recap')).getByText('2 settings')).toBeInTheDocument();
   });
 });
