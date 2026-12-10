@@ -28,13 +28,6 @@ const integerField = (key, title, path, maximum) => ({
 
 // The schema order differs from the display order on purpose
 const SKILLS_FIELDS = [
-  {
-    key: 'project_skills_in_chat_available',
-    title: 'Allow project skills without chat participation',
-    path: 'skills.project_skills_in_chat.available',
-    type: 'boolean',
-    section: 'skills',
-  },
   integerField(
     'max_instructions_length',
     'Skill Content Max Length',
@@ -50,11 +43,31 @@ const SKILLS_FIELDS = [
   ),
 ];
 
+const DISCOVERY_FIELDS = [
+  {
+    key: 'capability_discovery_available',
+    title: 'Allow automatic discovery of skills, agents, pipelines and toolkits',
+    path: 'capability_discovery.available',
+    description: 'Off until it is turned on here.',
+    type: 'boolean',
+    section: 'skills',
+    default: false,
+  },
+  {
+    ...integerField(
+      'capability_discovery_list_max_entries',
+      'Discovery List Max Entries',
+      'capability_discovery.list_max_entries',
+      2000,
+    ),
+    minimum: 0,
+  },
+];
+
 const SAVED_VALUES = {
   max_skills_per_agent: 40,
   max_invoked_skills_per_turn: 3,
   max_instructions_length: 12000,
-  project_skills_in_chat_available: false,
 };
 
 const Harness = ({ initialValues, onChange }) => {
@@ -70,7 +83,7 @@ const Harness = ({ initialValues, onChange }) => {
   return (
     <SkillsConfigurationSection
       skillsDraft={skillsDraft}
-      skillsFields={SKILLS_FIELDS}
+      skillsFields={[...SKILLS_FIELDS, ...DISCOVERY_FIELDS]}
     />
   );
 };
@@ -103,31 +116,56 @@ describe('Skills Configuration page', () => {
     expect(skills.backendSectionIds).toEqual(['skills']);
   });
 
-  it('shows two collapsed blocks with their setting counts', () => {
+  it('shows the limits as a collapsed block holding only the skill limits, with their count', () => {
     setup();
 
     const limits = blockHeader('Skill Limits');
-    const access = blockHeader('Project Skill Access');
 
     expect(within(limits).getByText('3 settings')).toBeInTheDocument();
-    expect(within(access).getByText('1 setting')).toBeInTheDocument();
     expect(limits).toHaveAttribute('aria-expanded', 'false');
-    expect(access).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('expands and collapses each block on its own', async () => {
+  it('no longer offers a project skill switch: capability discovery decides it (EL-6748)', () => {
+    setup();
+
+    expect(screen.queryByText('Project Skill Access')).not.toBeInTheDocument();
+  });
+
+  it('lists capability discovery above the limits, with every setting stored under its path (EL-6748)', () => {
+    setup();
+
+    const titles = screen.getAllByRole('button').map(header => header.textContent);
+    const discovery = blockHeader('Capability Discovery');
+
+    expect(titles.findIndex(title => title.includes('Capability Discovery'))).toBeLessThan(
+      titles.findIndex(title => title.includes('Skill Limits')),
+    );
+    expect(within(discovery).getByText('2 settings')).toBeInTheDocument();
+    expect(discovery).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('turns capability discovery on through the skills draft (EL-6748)', async () => {
+    const { onChange, user } = setup();
+    await user.click(blockHeader('Capability Discovery'));
+
+    const available = screen.getByRole('switch');
+    expect(available).not.toBeChecked();
+    await user.click(available);
+
+    expect(onChange).toHaveBeenLastCalledWith('capability_discovery_available', true);
+    expect(
+      screen.getByText('Allow automatic discovery of skills, agents, pipelines and toolkits'),
+    ).toBeInTheDocument();
+  });
+
+  it('expands and collapses the limits block', async () => {
     const { user } = setup();
 
     await user.click(blockHeader('Skill Limits'));
-
     expect(blockHeader('Skill Limits')).toHaveAttribute('aria-expanded', 'true');
-    expect(blockHeader('Project Skill Access')).toHaveAttribute('aria-expanded', 'false');
 
-    await user.click(blockHeader('Project Skill Access'));
     await user.click(blockHeader('Skill Limits'));
-
     expect(blockHeader('Skill Limits')).toHaveAttribute('aria-expanded', 'false');
-    expect(blockHeader('Project Skill Access')).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('lists the three limits in order with their saved values, helper text and range', async () => {
@@ -142,7 +180,6 @@ describe('Skills Configuration page', () => {
       ['1', '200000'],
     ]);
     expect(screen.getByText('Max Skills Per Agent description. Allowed range: 1–200.')).toBeInTheDocument();
-    expect(screen.queryAllByText('Allow project skills without chat participation')).toHaveLength(1);
   });
 
   it('edits a limit through the skills draft', async () => {
@@ -154,41 +191,5 @@ describe('Skills Configuration page', () => {
     await user.type(maxSkills, '25');
 
     expect(onChange).toHaveBeenLastCalledWith('max_skills_per_agent', 25);
-  });
-
-  it('shows the project skill toggle off with its helper text and tooltip, and turns it on', async () => {
-    const { onChange, user } = setup();
-    await user.click(blockHeader('Project Skill Access'));
-
-    const toggle = screen.getByRole('switch', { name: 'Allow project skills without chat participation' });
-    expect(toggle).not.toBeChecked();
-    expect(
-      screen.getByText(
-        'Allow chats to load and invoke accessible skills from their project without adding those skills as chat participants.',
-      ),
-    ).toBeInTheDocument();
-
-    await user.hover(screen.getByLabelText('About project skills without chat participation'));
-    expect(
-      await screen.findByText(
-        'When enabled, project skills can be resolved and used on demand without being added as chat participants. Existing access permissions and applicable skill limits still apply. This does not automatically load every project skill into a chat.',
-      ),
-    ).toBeInTheDocument();
-
-    await user.click(toggle);
-
-    expect(onChange).toHaveBeenCalledWith('project_skills_in_chat_available', true);
-    expect(toggle).toBeChecked();
-  });
-
-  it('shows the toggle off when the platform has never saved it', async () => {
-    const neverSaved = { ...SAVED_VALUES };
-    delete neverSaved.project_skills_in_chat_available;
-    const { user } = setup(neverSaved);
-    await user.click(blockHeader('Project Skill Access'));
-
-    expect(
-      screen.getByRole('switch', { name: 'Allow project skills without chat participation' }),
-    ).not.toBeChecked();
   });
 });
