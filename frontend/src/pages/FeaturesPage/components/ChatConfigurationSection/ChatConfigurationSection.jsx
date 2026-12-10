@@ -5,6 +5,7 @@ import CodeOutlinedIcon from '@mui/icons-material/CodeOutlined';
 import DataUsageOutlinedIcon from '@mui/icons-material/DataUsageOutlined';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
 import QuickreplyOutlinedIcon from '@mui/icons-material/QuickreplyOutlined';
 import RecordVoiceOverOutlinedIcon from '@mui/icons-material/RecordVoiceOverOutlined';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
@@ -14,6 +15,7 @@ import { CollapsibleSection } from '@/components/CollapsibleSection';
 import { ModelIcon } from '@/components/Icons';
 import { GuardrailsSection } from '@/components/SchemaForm';
 import { useExpandedBlocks } from '@/hooks/useExpandedBlocks.hooks';
+import { isFieldVisible } from '@/helpers/schemaForm.helpers';
 
 import AutoRoutingSettings from './components/AutoRoutingSettings';
 import ChatMentions from './components/ChatMentions';
@@ -44,6 +46,10 @@ const ChatConfigurationSection = memo(props => {
   );
   const nextInputFields = useMemo(
     () => guardrailsFields.filter(f => f.path?.startsWith('next_input_suggestion_guardrail.')),
+    [guardrailsFields],
+  );
+  const chatRecapFields = useMemo(
+    () => guardrailsFields.filter(f => f.path?.startsWith('chat_recap_guardrail.')),
     [guardrailsFields],
   );
   const codeModeFields = useMemo(
@@ -111,7 +117,7 @@ const ChatConfigurationSection = memo(props => {
         id: 'midturn_injection',
         title: 'Mid-turn Input',
         icon: ForumOutlinedIcon,
-        count: midturnFields.length,
+        count: midturnFields.filter(f => isFieldVisible(f, guardrailsDraft.values)).length,
         content: (
           <GuardrailsSection
             fields={midturnFields}
@@ -124,7 +130,7 @@ const ChatConfigurationSection = memo(props => {
         id: 'next_input_suggestion',
         title: 'Next-input Suggestions',
         icon: LightbulbOutlinedIcon,
-        count: nextInputFields.length,
+        count: nextInputFields.filter(f => isFieldVisible(f, guardrailsDraft.values)).length,
         content: (
           <GuardrailsSection
             fields={nextInputFields}
@@ -134,10 +140,23 @@ const ChatConfigurationSection = memo(props => {
         ),
       },
       {
+        id: 'chat_recap',
+        title: 'Chat Recap',
+        icon: NotesOutlinedIcon,
+        count: chatRecapFields.filter(f => isFieldVisible(f, guardrailsDraft.values)).length,
+        content: (
+          <GuardrailsSection
+            fields={chatRecapFields}
+            values={guardrailsDraft.values}
+            onChange={guardrailsDraft.onChange}
+          />
+        ),
+      },
+      {
         id: 'conversation_starters',
         title: 'Chat Starters',
         icon: QuickreplyOutlinedIcon,
-        count: conversationStartersFields.length,
+        count: conversationStartersFields.filter(f => isFieldVisible(f, guardrailsDraft.values)).length,
         content: (
           <GuardrailsSection
             fields={conversationStartersFields}
@@ -151,7 +170,7 @@ const ChatConfigurationSection = memo(props => {
         id: 'code_mode',
         title: 'Code Mode (beta)',
         icon: CodeOutlinedIcon,
-        count: codeModeFields.length,
+        count: codeModeFields.filter(f => isFieldVisible(f, guardrailsDraft.values)).length,
         content: (
           <GuardrailsSection
             fields={codeModeFields}
@@ -168,6 +187,7 @@ const ChatConfigurationSection = memo(props => {
       guardrailsDraft,
       midturnFields,
       nextInputFields,
+      chatRecapFields,
       conversationStartersFields,
       codeModeFields,
     ],
