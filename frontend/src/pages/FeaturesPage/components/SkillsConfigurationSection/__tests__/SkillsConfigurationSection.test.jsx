@@ -47,7 +47,7 @@ const DISCOVERY_FIELDS = [
   {
     key: 'capability_discovery_available',
     title: 'Allow automatic discovery of skills, agents, pipelines and toolkits',
-    path: 'capability_discovery.available',
+    path: 'skills.project_skills_in_chat.available',
     description: 'Off until it is turned on here.',
     type: 'boolean',
     section: 'skills',

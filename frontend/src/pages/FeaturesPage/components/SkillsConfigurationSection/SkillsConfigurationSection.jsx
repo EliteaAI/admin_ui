@@ -23,7 +23,7 @@ const SkillsConfigurationSection = memo(props => {
   );
 
   const discoveryFields = useMemo(
-    () => skillsFields.filter(f => f.path?.startsWith('capability_discovery.')),
+    () => skillsFields.filter(f => f.key?.startsWith('capability_discovery_')),
     [skillsFields],
   );
 
