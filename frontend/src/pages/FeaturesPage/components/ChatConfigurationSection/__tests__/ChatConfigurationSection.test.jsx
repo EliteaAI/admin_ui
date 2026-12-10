@@ -49,6 +49,25 @@ const GUARDRAILS_FIELDS = [
     minimum: 1,
     maximum: 10,
   },
+  {
+    key: 'artifact_files_enabled',
+    title: 'Artifact Files Tool',
+    path: 'artifact_files.enabled',
+    type: 'boolean',
+    section: 'guardrails',
+    default: true,
+  },
+  {
+    key: 'artifact_files_max_files',
+    title: 'Max Artifact File Tiles per Call',
+    path: 'artifact_files.max_files',
+    type: 'integer',
+    section: 'guardrails',
+    default: 4,
+    minimum: 1,
+    maximum: 50,
+    visible_when: { field: 'artifact_files_enabled', value: true },
+  },
 ];
 
 const EMPTY_DRAFT = { values: {}, onChange: () => {} };
@@ -138,5 +157,43 @@ describe('Chat Configuration — Chat Recap block', () => {
     setup({ max_conversation_starters: 4, is_chat_recap_enabled: true });
 
     expect(within(blockHeader('Chat Recap')).getByText('2 settings')).toBeInTheDocument();
+  });
+});
+
+describe('Chat Configuration — Artifact Files block', () => {
+  const canvasContent = async user => {
+    const header = blockHeader('Artifact Files');
+    await user.click(header);
+    return document.getElementById(header.getAttribute('aria-controls'));
+  };
+
+  it('shows a collapsed Artifact Files block holding only the artifact_files settings', () => {
+    setup();
+
+    const block = blockHeader('Artifact Files');
+    expect(within(block).getByText('2 settings')).toBeInTheDocument();
+    expect(block).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('shows the maximum with its 1–50 range while the tool is enabled and saves a change', async () => {
+    const { onChange, user } = setup({ artifact_files_enabled: true, artifact_files_max_files: 20 });
+    const content = await canvasContent(user);
+
+    const input = within(content).getByRole('spinbutton');
+    expect(input.value).toBe('20');
+    expect([input.min, input.max]).toEqual(['1', '50']);
+
+    await user.clear(input);
+    await user.type(input, '8');
+
+    expect(onChange).toHaveBeenLastCalledWith('artifact_files_max_files', 8);
+  });
+
+  it('hides the maximum when the tool is turned off', async () => {
+    const { user } = setup({ artifact_files_enabled: false, artifact_files_max_files: 20 });
+    const content = await canvasContent(user);
+
+    expect(within(content).getByText('Artifact Files Tool')).toBeInTheDocument();
+    expect(within(content).queryByRole('spinbutton')).not.toBeInTheDocument();
   });
 });

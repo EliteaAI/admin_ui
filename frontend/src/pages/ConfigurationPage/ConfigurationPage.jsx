@@ -95,6 +95,7 @@ const FEATURES_GUARDRAILS_PREFIXES = [
   'next_input_suggestion_guardrail.',
   'chat_recap_guardrail.',
   'conversation_starters_guardrail.',
+  'artifact_files.',
 ];
 
 // Sections with their own save flow: no shared Save/Discard bar
