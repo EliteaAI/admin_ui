@@ -1,6 +1,5 @@
 import { memo, useMemo } from 'react';
 
-import TravelExploreOutlinedIcon from '@mui/icons-material/TravelExploreOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import { Box } from '@mui/material';
 
@@ -22,26 +21,8 @@ const SkillsConfigurationSection = memo(props => {
     [skillsFields],
   );
 
-  const discoveryFields = useMemo(
-    () => skillsFields.filter(f => f.key?.startsWith('capability_discovery_')),
-    [skillsFields],
-  );
-
   const blocks = useMemo(
     () => [
-      {
-        id: 'capability_discovery',
-        title: 'Capability Discovery',
-        icon: TravelExploreOutlinedIcon,
-        count: discoveryFields.length,
-        content: (
-          <GuardrailsSection
-            fields={discoveryFields}
-            values={skillsDraft.values}
-            onChange={skillsDraft.onChange}
-          />
-        ),
-      },
       {
         id: 'skill_limits',
         title: 'Skill Limits',
@@ -56,7 +37,7 @@ const SkillsConfigurationSection = memo(props => {
         ),
       },
     ],
-    [skillsDraft, discoveryFields, limitFields],
+    [skillsDraft, limitFields],
   );
 
   return (
