@@ -14,6 +14,7 @@ import {
   modeLabel,
   reasonLabel,
   runUrl,
+  sourceLabel,
   tierLabel,
   triggerLabel,
 } from '@/pages/AgentEvaluationPage/helpers/evalAuto.helpers';
@@ -32,6 +33,7 @@ const COLUMNS = [
   { field: 'dataset_tier', label: 'Dataset', width: '1.2fr', hideBelow: 1000 },
   { field: 'reason_code', label: 'Reason', width: '1.2fr', hideBelow: 900 },
   { field: 'mode', label: 'Mode', width: '6rem', hideBelow: 1000 },
+  { field: 'source', label: 'Source', width: '7rem', hideBelow: 1000 },
   { field: 'trigger', label: 'Trigger', width: '6rem', hideBelow: 1300 },
   { field: 'finished_at', label: 'Finished', width: '1.1fr', hideBelow: 1100 },
   { field: 'eval_run_id', label: 'Run', width: '5rem' },
@@ -107,6 +109,16 @@ const AgentsTable = memo(props => {
             </Box>
           );
         }
+        case 'source':
+          return (
+            <Typography
+              variant="bodySmall"
+              title={row.source === 'monitoring' ? "Picked on the project's Monitoring page" : ''}
+              data-testid={`eval-auto-source-${row.id}`}
+            >
+              {sourceLabel(row.source)}
+            </Typography>
+          );
         case 'trigger':
           return triggerLabel(row.trigger);
         case 'status':

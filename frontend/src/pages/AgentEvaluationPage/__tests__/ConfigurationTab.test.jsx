@@ -93,6 +93,36 @@ describe('loading the form', () => {
 });
 
 describe('saving', () => {
+  it('turns project monitoring off for every project, keeping the picks', async () => {
+    const { calls, user } = await setup();
+
+    expect(screen.getByTestId('eval-auto-monitoring-help')).toHaveTextContent(
+      "Off stops every monitoring run and Analyze with AI in all projects; project admins' picks are kept.",
+    );
+    const toggle = screen.getByTestId('eval-auto-monitoring-enabled');
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await user.click(screen.getByTestId('eval-auto-settings-save'));
+
+    await waitFor(() => expect(putCalls(calls)).toHaveLength(1));
+    expect(putCalls(calls)[0].body).toEqual({ monitoring_enabled: false });
+  });
+
+  it('sends nothing for monitoring when the core predates the switch', async () => {
+    const older = makeSettings();
+    delete older.monitoring_enabled;
+    const { calls, user } = await setup(older);
+
+    expect(screen.getByTestId('eval-auto-monitoring-enabled')).toBeChecked();
+    const field = screen.getByTestId('eval-auto-field-max_cases_per_agent');
+    await user.clear(field);
+    await user.type(field, '25');
+    await user.click(screen.getByTestId('eval-auto-settings-save'));
+
+    await waitFor(() => expect(putCalls(calls)).toHaveLength(1));
+    expect(putCalls(calls)[0].body).toEqual({ max_cases_per_agent: 25 });
+  });
+
   it('sends only the changed keys', async () => {
     const { calls, user } = await setup();
 

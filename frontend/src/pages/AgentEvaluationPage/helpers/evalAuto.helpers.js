@@ -160,6 +160,17 @@ const MODE_LABELS = {
 // The mode an item ran in; a hybrid item is stored as whichever it ended up using.
 export const ITEM_MODE_OPTIONS = Object.keys(MODE_LABELS);
 
+// Why an item exists: a project admin picked the agent on the project's Monitoring page (it runs even
+// for a project outside the scope), or the environment-wide selection chose it
+const SOURCE_LABELS = {
+  monitoring: 'Monitoring',
+  environment: 'Environment',
+};
+
+export const SOURCE_OPTIONS = Object.keys(SOURCE_LABELS);
+
+export const sourceLabel = source => (source ? (SOURCE_LABELS[source] ?? source) : '-');
+
 export const modeLabel = mode => (mode ? (MODE_LABELS[mode] ?? mode) : '-');
 
 /**

@@ -177,6 +177,54 @@ describe('run now', () => {
     );
   });
 
+  it('says the agents joined a running job', async () => {
+    const { user } = await setup({
+      extra: {
+        [`POST ${SETTINGS_PATH}`]: ok({ started: false, joined: true, job_id: 4, counters: { queued: 3 } }),
+      },
+    });
+
+    await user.click(screen.getByTestId('eval-auto-run-now'));
+
+    expect(await screen.findByTestId('eval-auto-notice')).toHaveTextContent(
+      '3 agent(s) added to job 4, which was already running.',
+    );
+  });
+
+  it.each([
+    ['already_in_job', { reason: 'already_in_job', job_id: 4 }, 'Every due agent is already in job 4.'],
+    ['nothing_due', { reason: 'nothing_due', job_id: 4 }, 'Nothing new is due; job 4 is still running.'],
+  ])('says nothing was wrong when the join added no agent (%s)', async (_reason, body, message) => {
+    const { user } = await setup({
+      extra: { [`POST ${SETTINGS_PATH}`]: ok({ started: false, joined: false, ...body }) },
+    });
+
+    await user.click(screen.getByTestId('eval-auto-run-now'));
+
+    const notice = await screen.findByTestId('eval-auto-notice');
+    expect(notice).toHaveTextContent(message);
+    expect(notice).not.toHaveTextContent('Failed to start');
+  });
+
+  it('says how many agents wait when the job is full', async () => {
+    const { user } = await setup({
+      extra: {
+        [`POST ${SETTINGS_PATH}`]: fail(409, {
+          started: false,
+          reason: 'job_full',
+          job_id: 4,
+          deferred: [5, 6],
+        }),
+      },
+    });
+
+    await user.click(screen.getByTestId('eval-auto-run-now'));
+
+    expect(await screen.findByTestId('eval-auto-notice')).toHaveTextContent(
+      'Job 4 is full: 2 agent(s) will wait for the next run.',
+    );
+  });
+
   it('reports a job that is still running', async () => {
     const { user } = await setup({
       extra: { [`POST ${SETTINGS_PATH}`]: fail(409, { started: false, reason: 'job_running', job_id: 3 }) },

@@ -23,13 +23,27 @@ export const SCHEDULES_CARDS = [
     id: 'agent_schedules',
     title: 'Agent Schedules',
     icon: SmartToyOutlinedIcon,
-    fieldKeys: ['agent_scheduling_enabled', 'eval_auto_run_enabled', 'eval_auto_run_cron'],
-    // The evaluation cron belongs to its switch and only shows once the switch is on, so the card counts two switches
-    settingsCount: 2,
+    fieldKeys: [
+      'agent_scheduling_enabled',
+      'eval_auto_run_enabled',
+      'eval_auto_run_cron',
+      'eval_monitoring_run_enabled',
+      'eval_monitoring_run_cron',
+    ],
+    // Each cron belongs to its switch and only shows once the switch is on, so the card counts the three switches
+    settingsCount: 3,
     // Frontend-only titles: the backend schema keeps calling the evaluation switch "Scheduled Agent Evaluation Enabled"
     fieldTitles: {
       eval_auto_run_enabled: 'Agent Evaluation Scheduling Enabled',
       eval_auto_run_cron: 'Agent Evaluation Scheduling Cron',
+      eval_monitoring_run_enabled: 'Agent Monitoring Scheduling Enabled',
+      eval_monitoring_run_cron: 'Agent Monitoring Scheduling Cron',
+    },
+    // Frontend-only help: what the monitoring switch stops, now that the environment schedule no longer
+    // evaluates the picks while it is off
+    fieldDescriptions: {
+      eval_monitoring_run_enabled:
+        "Evaluates the agents project admins picked on their project's Monitoring page, on the cron below. Off stops every scheduled monitoring run, including the picks the environment schedule would otherwise add; project admins can still use Run now.",
     },
   },
   {

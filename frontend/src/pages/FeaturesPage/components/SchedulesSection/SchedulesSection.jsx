@@ -22,8 +22,10 @@ const SchedulesSection = memo(props => {
         fields: card.fieldKeys
           .map(key => {
             const field = schedulesFields.find(f => f.key === key);
+            if (!field) return field;
             const title = card.fieldTitles?.[key];
-            return field && title ? { ...field, title } : field;
+            const description = card.fieldDescriptions?.[key];
+            return { ...field, ...(title && { title }), ...(description && { description }) };
           })
           .filter(Boolean),
       })),

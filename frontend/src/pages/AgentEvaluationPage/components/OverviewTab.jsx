@@ -40,6 +40,15 @@ const REFUSAL_MESSAGES = {
   timeout: 'Still listing agents; the job may have started. Reload in a minute.',
 };
 
+// A Run now that added no agent: answered 200 when nothing was wrong, 409 when the job was full
+const nothingAddedMessage = result => {
+  if (result.reason === 'already_in_job') return `Every due agent is already in job ${result.job_id}.`;
+  if (result.reason === 'nothing_due') return `Nothing new is due; job ${result.job_id} is still running.`;
+  if (result.reason === 'job_full')
+    return `Job ${result.job_id} is full: ${result.deferred?.length ?? 0} agent(s) will wait for the next run.`;
+  return null;
+};
+
 const OverviewTab = memo(props => {
   const { onOpenAgents } = props;
 
@@ -83,16 +92,28 @@ const OverviewTab = memo(props => {
   const handleRunNow = useCallback(async () => {
     try {
       const result = await runNow().unwrap();
+      const queued = result.counters?.queued ?? 0;
+      if (!result.started && !result.joined) {
+        setNotice({ severity: 'info', message: nothingAddedMessage(result) ?? 'No agent was added.' });
+        return;
+      }
       setNotice({
         severity: 'success',
-        message: `Job ${result.job_id} started: ${result.counters?.queued ?? 0} agent(s) queued. The counters update as agents finish; reload to see them.`,
+        // A project's monitoring Run now may have opened the job first; the environment's agents join it
+        message: result.joined
+          ? `${queued} agent(s) added to job ${result.job_id}, which was already running. The counters update as agents finish; reload to see them.`
+          : `Job ${result.job_id} started: ${queued} agent(s) queued. The counters update as agents finish; reload to see them.`,
       });
     } catch (err) {
       const reason = err?.data?.reason;
       const message =
         reason === 'job_running'
           ? `Job ${err.data.job_id} is still running.`
-          : (REFUSAL_MESSAGES[reason] ?? err?.data?.error ?? reason ?? 'Failed to start the evaluation.');
+          : (nothingAddedMessage(err?.data ?? {}) ??
+            REFUSAL_MESSAGES[reason] ??
+            err?.data?.error ??
+            reason ??
+            'Failed to start the evaluation.');
       setNotice({ severity: 'warning', message });
     }
   }, [runNow]);
