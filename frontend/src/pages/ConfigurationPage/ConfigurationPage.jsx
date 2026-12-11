@@ -93,6 +93,7 @@ const FEATURES_GUARDRAILS_PREFIXES = [
   'midturn_injection_guardrail.',
   'code_mode_experimental.',
   'next_input_suggestion_guardrail.',
+  'chat_recap_guardrail.',
   'conversation_starters_guardrail.',
 ];
 
