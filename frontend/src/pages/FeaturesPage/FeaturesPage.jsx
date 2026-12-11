@@ -17,6 +17,7 @@ import { RouteDefinitions } from '@/constants/routes.constants';
 import { useFieldErrors } from '@/hooks/useFieldErrors.hooks';
 import { usePageTitle } from '@/hooks/usePageTitle.hooks';
 
+import { CapabilityDiscoverySection } from './components/CapabilityDiscoverySection';
 import { ChatConfigurationSection } from './components/ChatConfigurationSection';
 import { CostBudgetsSection } from './components/CostBudgetsSection';
 import McpConfigurationSection from './components/McpConfigurationSection';
@@ -83,6 +84,9 @@ const FeaturesPage = memo(() => {
   const toolPricingDraft = useConfigSectionDraft('tool_pricing', { skip: !usesSection('tool_pricing') });
   const usageDraft = useConfigSectionDraft('Usage', { skip: !usesSection('Usage') });
   const skillsDraft = useConfigSectionDraft('skills', { skip: !usesSection('skills') });
+  const capabilityDiscoveryDraft = useConfigSectionDraft('capability_discovery', {
+    skip: !usesSection('capability_discovery'),
+  });
   const notificationsDraft = useConfigSectionDraft('notifications', {
     skip: !usesSection('notifications'),
   });
@@ -101,6 +105,7 @@ const FeaturesPage = memo(() => {
       toolPricingDraft,
       usageDraft,
       skillsDraft,
+      capabilityDiscoveryDraft,
       notificationsDraft,
       schedulesDraft,
       webhooksDraft,
@@ -116,6 +121,7 @@ const FeaturesPage = memo(() => {
       toolPricingDraft,
       usageDraft,
       skillsDraft,
+      capabilityDiscoveryDraft,
       notificationsDraft,
       schedulesDraft,
       webhooksDraft,
@@ -160,6 +166,10 @@ const FeaturesPage = memo(() => {
   );
   const skillsFields = useMemo(
     () => schemasData?.sections?.find(s => s.id === 'skills')?.fields || [],
+    [schemasData],
+  );
+  const capabilityDiscoveryFields = useMemo(
+    () => schemasData?.sections?.find(s => s.id === 'capability_discovery')?.fields || [],
     [schemasData],
   );
   const schedulesFields = useMemo(
@@ -346,6 +356,16 @@ const FeaturesPage = memo(() => {
             <SkillsConfigurationSection
               skillsDraft={skillsDraft}
               skillsFields={skillsFields}
+              initialBlock={deepLinkBlock}
+            />
+          </Box>
+        );
+      case 'capability_discovery':
+        return (
+          <Box sx={styles.formScroll}>
+            <CapabilityDiscoverySection
+              capabilityDiscoveryDraft={capabilityDiscoveryDraft}
+              capabilityDiscoveryFields={capabilityDiscoveryFields}
               initialBlock={deepLinkBlock}
             />
           </Box>

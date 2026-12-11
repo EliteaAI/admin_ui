@@ -76,6 +76,7 @@ const MOVED_TO_FEATURES = [
   'tool_spend',
   'tool_pricing',
   'skills',
+  'capability_discovery',
   'schedules',
   'webhooks',
   'run_history',

@@ -24,6 +24,7 @@ vi.mock('@/api/configuration.api', async importOriginal => ({
         { id: 'resources', title: 'Resources', fields: [] },
         { id: 'support_assistant', title: 'Support Assistant', fields: [] },
         { id: 'Usage', title: 'Usage', fields: [] },
+        { id: 'capability_discovery', title: 'Capability Discovery', fields: [] },
       ],
     },
   }),
@@ -76,6 +77,13 @@ describe('Configuration sections', () => {
 
     expect(screen.getByText('Runtime')).toBeInTheDocument();
     expect(screen.queryByText('User Management')).not.toBeInTheDocument();
+  });
+
+  it('does not show Capability Discovery, which Features owns (EL-6748)', () => {
+    window.history.replaceState(null, '', '#runtime');
+    renderPage();
+
+    expect(screen.queryByText('Capability Discovery')).not.toBeInTheDocument();
   });
 
   it('does not list Authentication, SCIM Provisioning or Guardrails, which have their own pages', () => {

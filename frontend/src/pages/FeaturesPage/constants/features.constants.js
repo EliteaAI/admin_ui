@@ -6,6 +6,7 @@ import ManageHistoryOutlinedIcon from '@mui/icons-material/ManageHistoryOutlined
 import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
 import PublishIcon from '@mui/icons-material/PublishOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
+import TravelExploreOutlinedIcon from '@mui/icons-material/TravelExploreOutlined';
 import WebhookOutlinedIcon from '@mui/icons-material/WebhookOutlined';
 
 // Features sub-navigation, in display order. backendSectionIds lists every config section a page
@@ -22,6 +23,12 @@ export const FEATURES_SECTIONS = [
     title: 'Skills',
     icon: AutoAwesomeOutlinedIcon,
     backendSectionIds: ['skills'],
+  },
+  {
+    id: 'capability_discovery',
+    title: 'Capability Discovery',
+    icon: TravelExploreOutlinedIcon,
+    backendSectionIds: ['capability_discovery'],
   },
   {
     id: 'publishing',

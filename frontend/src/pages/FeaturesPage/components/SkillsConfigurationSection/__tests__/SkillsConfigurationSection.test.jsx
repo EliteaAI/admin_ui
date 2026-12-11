@@ -43,27 +43,6 @@ const SKILLS_FIELDS = [
   ),
 ];
 
-const DISCOVERY_FIELDS = [
-  {
-    key: 'capability_discovery_available',
-    title: 'Allow automatic discovery of skills, agents, pipelines and toolkits',
-    path: 'skills.project_skills_in_chat.available',
-    description: 'Off until it is turned on here.',
-    type: 'boolean',
-    section: 'skills',
-    default: false,
-  },
-  {
-    ...integerField(
-      'capability_discovery_list_max_entries',
-      'Discovery List Max Entries',
-      'capability_discovery.list_max_entries',
-      2000,
-    ),
-    minimum: 0,
-  },
-];
-
 const SAVED_VALUES = {
   max_skills_per_agent: 40,
   max_invoked_skills_per_turn: 3,
@@ -83,7 +62,7 @@ const Harness = ({ initialValues, onChange }) => {
   return (
     <SkillsConfigurationSection
       skillsDraft={skillsDraft}
-      skillsFields={[...SKILLS_FIELDS, ...DISCOVERY_FIELDS]}
+      skillsFields={SKILLS_FIELDS}
     />
   );
 };
@@ -131,31 +110,10 @@ describe('Skills Configuration page', () => {
     expect(screen.queryByText('Project Skill Access')).not.toBeInTheDocument();
   });
 
-  it('lists capability discovery above the limits, with every setting stored under its path (EL-6748)', () => {
+  it('no longer holds capability discovery: it has a page of its own (EL-6748)', () => {
     setup();
 
-    const titles = screen.getAllByRole('button').map(header => header.textContent);
-    const discovery = blockHeader('Capability Discovery');
-
-    expect(titles.findIndex(title => title.includes('Capability Discovery'))).toBeLessThan(
-      titles.findIndex(title => title.includes('Skill Limits')),
-    );
-    expect(within(discovery).getByText('2 settings')).toBeInTheDocument();
-    expect(discovery).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('turns capability discovery on through the skills draft (EL-6748)', async () => {
-    const { onChange, user } = setup();
-    await user.click(blockHeader('Capability Discovery'));
-
-    const available = screen.getByRole('switch');
-    expect(available).not.toBeChecked();
-    await user.click(available);
-
-    expect(onChange).toHaveBeenLastCalledWith('capability_discovery_available', true);
-    expect(
-      screen.getByText('Allow automatic discovery of skills, agents, pipelines and toolkits'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText('Capability Discovery')).not.toBeInTheDocument();
   });
 
   it('expands and collapses the limits block', async () => {
