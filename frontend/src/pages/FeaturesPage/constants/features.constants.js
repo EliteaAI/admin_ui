@@ -85,6 +85,7 @@ export const LEGACY_SECTION_REDIRECTS = {
   next_input_suggestion: { page: 'chat_configuration', block: 'next_input_suggestion' },
   chat_recap: { page: 'chat_configuration', block: 'chat_recap' },
   code_mode: { page: 'chat_configuration', block: 'code_mode' },
+  artifact_files: { page: 'chat_configuration', block: 'artifact_files' },
   agent_publishing: { page: 'publishing', block: 'agent_publishing' },
   skill_publishing: { page: 'publishing', block: 'skill_publishing' },
   model_prices_source: { page: 'cost_budgets', block: 'model_prices_source' },

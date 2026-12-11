@@ -3,6 +3,7 @@ import { memo, useMemo } from 'react';
 import AlternateEmailIcon from '@mui/icons-material/AlternateEmailOutlined';
 import CodeOutlinedIcon from '@mui/icons-material/CodeOutlined';
 import DataUsageOutlinedIcon from '@mui/icons-material/DataUsageOutlined';
+import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
@@ -58,6 +59,11 @@ const ChatConfigurationSection = memo(props => {
   );
   const conversationStartersFields = useMemo(
     () => guardrailsFields.filter(f => f.path?.startsWith('conversation_starters_guardrail.')),
+    [guardrailsFields],
+  );
+
+  const artifactFilesFields = useMemo(
+    () => guardrailsFields.filter(f => f.path?.startsWith('artifact_files.')),
     [guardrailsFields],
   );
 
@@ -167,6 +173,20 @@ const ChatConfigurationSection = memo(props => {
         ),
       },
       {
+        id: 'artifact_files',
+        title: 'Artifact Files',
+        icon: FolderOpenOutlinedIcon,
+        count: artifactFilesFields.length,
+        content: (
+          <GuardrailsSection
+            fields={artifactFilesFields}
+            values={guardrailsDraft.values}
+            restoreToDefault
+            onChange={guardrailsDraft.onChange}
+          />
+        ),
+      },
+      {
         id: 'code_mode',
         title: 'Code Mode (beta)',
         icon: CodeOutlinedIcon,
@@ -189,6 +209,7 @@ const ChatConfigurationSection = memo(props => {
       nextInputFields,
       chatRecapFields,
       conversationStartersFields,
+      artifactFilesFields,
       codeModeFields,
     ],
   );
