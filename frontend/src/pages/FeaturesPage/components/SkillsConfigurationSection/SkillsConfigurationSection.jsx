@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 
-import FolderSharedOutlinedIcon from '@mui/icons-material/FolderSharedOutlined';
+import TravelExploreOutlinedIcon from '@mui/icons-material/TravelExploreOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import { Box } from '@mui/material';
 
@@ -8,10 +8,7 @@ import { CollapsibleSection } from '@/components/CollapsibleSection';
 import { GuardrailsSection } from '@/components/SchemaForm';
 import { useExpandedBlocks } from '@/hooks/useExpandedBlocks.hooks';
 
-import ProjectSkillAccess from './components/ProjectSkillAccess';
 import { SKILL_LIMIT_FIELD_KEYS } from './constants/skillsConfiguration.constants';
-
-const PROJECT_SKILL_ACCESS_SETTINGS_COUNT = 1;
 
 const SkillsConfigurationSection = memo(props => {
   const { skillsDraft, skillsFields, initialBlock } = props;
@@ -25,8 +22,26 @@ const SkillsConfigurationSection = memo(props => {
     [skillsFields],
   );
 
+  const discoveryFields = useMemo(
+    () => skillsFields.filter(f => f.key?.startsWith('capability_discovery_')),
+    [skillsFields],
+  );
+
   const blocks = useMemo(
     () => [
+      {
+        id: 'capability_discovery',
+        title: 'Capability Discovery',
+        icon: TravelExploreOutlinedIcon,
+        count: discoveryFields.length,
+        content: (
+          <GuardrailsSection
+            fields={discoveryFields}
+            values={skillsDraft.values}
+            onChange={skillsDraft.onChange}
+          />
+        ),
+      },
       {
         id: 'skill_limits',
         title: 'Skill Limits',
@@ -40,20 +55,8 @@ const SkillsConfigurationSection = memo(props => {
           />
         ),
       },
-      {
-        id: 'project_skill_access',
-        title: 'Project Skill Access',
-        icon: FolderSharedOutlinedIcon,
-        count: PROJECT_SKILL_ACCESS_SETTINGS_COUNT,
-        content: (
-          <ProjectSkillAccess
-            values={skillsDraft.values}
-            onChange={skillsDraft.onChange}
-          />
-        ),
-      },
     ],
-    [skillsDraft, limitFields],
+    [skillsDraft, discoveryFields, limitFields],
   );
 
   return (
