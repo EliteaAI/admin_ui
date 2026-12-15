@@ -24,11 +24,15 @@ const GraphNestingCard = memo(props => {
   const [updateSettings, { isLoading: isSaving }] = useScimSettingsUpdateMutation();
   const [checkGraph, { isLoading: isChecking }] = useScimGraphCheckMutation();
 
-  const entraApps = useMemo(
-    () => (apps?.rows ?? []).filter(app => (app.provider ?? 'microsoft_entra') === 'microsoft_entra'),
-    [apps],
-  );
   const selected = settings?.graph_oauth_app_id ?? NONE;
+  const entraApps = useMemo(
+    () =>
+      (apps?.rows ?? []).filter(
+        app =>
+          (app.provider ?? 'microsoft_entra') === 'microsoft_entra' && (app.enabled !== false || app.id === selected),
+      ),
+    [apps, selected],
+  );
   const status = settings?.graph;
 
   const handleChange = useCallback(
@@ -78,7 +82,7 @@ const GraphNestingCard = memo(props => {
               key={app.id}
               value={app.id}
             >
-              {app.name}
+              {app.enabled === false ? `${app.name} (disabled)` : app.name}
             </MenuItem>
           ))}
         </TextField>
