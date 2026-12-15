@@ -25,7 +25,10 @@ const GraphNestingCard = memo(props => {
   const [checkGraph, { isLoading: isChecking }] = useScimGraphCheckMutation();
 
   const entraApps = useMemo(
-    () => (apps?.rows ?? []).filter(app => (app.provider ?? 'microsoft_entra') === 'microsoft_entra'),
+    () =>
+      (apps?.rows ?? []).filter(
+        app => app.enabled !== false && (app.provider ?? 'microsoft_entra') === 'microsoft_entra',
+      ),
     [apps],
   );
   const selected = settings?.graph_oauth_app_id ?? NONE;
