@@ -38,7 +38,8 @@ const OAuthAppsSection = memo(() => {
 
   const { data, isFetching, isError } = useOAuthAppListQuery();
   const rows = useMemo(() => data?.rows ?? [], [data]);
-  const { data: providers = [] } = useOAuthAppProviderListQuery();
+  const { data: catalog } = useOAuthAppProviderListQuery();
+  const providers = useMemo(() => catalog?.rows ?? [], [catalog]);
   const providersText = useMemo(
     () =>
       // One entry per provider group (Microsoft, Atlassian, GitHub), so variants of one provider are not repeated

@@ -24,7 +24,6 @@ import {
   useOAuthAppCheckMutation,
   useOAuthAppCreateMutation,
   useOAuthAppProviderListQuery,
-  useOAuthAppPublicProjectQuery,
   useOAuthAppUpdateMutation,
 } from '@/api/oauthApps.api';
 import {
@@ -54,9 +53,9 @@ const OAuthAppDialog = memo(props => {
 
   const styles = useMemo(() => oauthAppDialogStyles(), []);
   const isEdit = Boolean(app);
-  const { data: providers = [], isLoading: isLoadingProviders } = useOAuthAppProviderListQuery(undefined, {
-    skip: !open,
-  });
+  const { data: catalog, isLoading: isLoadingProviders } = useOAuthAppProviderListQuery(undefined, { skip: !open });
+  const providers = useMemo(() => catalog?.rows ?? [], [catalog]);
+  const publicProjectId = catalog?.publicProjectId ?? null;
   const [form, setForm] = useState(() => emptyForm(null));
   // The form as loaded: on edit, Save is enabled only once something differs from it
   const [initialForm, setInitialForm] = useState(() => emptyForm(null));
@@ -75,7 +74,6 @@ const OAuthAppDialog = memo(props => {
   const isSaving = isCreating || isUpdating;
 
   const { data: projectSuggestions } = useConfigSuggestionsQuery({ source: 'projects' }, { skip: !open });
-  const { data: publicProjectId = null } = useOAuthAppPublicProjectQuery(undefined, { skip: !open });
   const projects = useMemo(
     () => projectChoices(projectSuggestions?.values, projectSuggestions?.labels, publicProjectId),
     [projectSuggestions, publicProjectId],
@@ -481,8 +479,8 @@ const OAuthAppDialog = memo(props => {
                 </Box>
               );
             })}
-            {/* GitHub OAuth Apps: refresh depends on the app's own token-expiry setting, not on a scope */}
-            {!provider.refresh_optional && (
+            {/* GitHub: an OAuth App's expiry setting decides refresh; a GitHub App always asks for it */}
+            {!provider.refresh_optional && usesScopes(provider) && (
               <>
                 <FormControlLabel
                   control={
@@ -499,7 +497,7 @@ const OAuthAppDialog = memo(props => {
                 >
                   {form.auto_refresh_token
                     ? 'Sign-in asks for a refresh token, so users stay signed in and scheduled runs can use a saved login.'
-                    : `Sign-in asks for no refresh token: users sign in again when the access token expires${usesScopes(provider) ? '' : ' (every 8 hours for GitHub Apps)'}, and scheduled runs cannot use a saved login.`}
+                    : `Sign-in asks for no refresh token: users sign in again when the access token expires, and scheduled runs cannot use a saved login.`}
                 </Typography>
               </>
             )}
