@@ -5,12 +5,16 @@ import {
   emptyForm,
   formScopes,
   parseScopes,
+  projectChoices,
+  providerKindHint,
   providerOf,
+  refreshScopeLabel,
   scopesFieldText,
   supportsCheckConnection,
   toForm,
   typesMissingScopes,
   usesDiscoveryEndpoint,
+  usesScopes,
 } from '@/pages/ConfigurationPage/components/OAuthAppsSection/helpers/oauthApps.helpers';
 
 // A catalog as the backend builds it from the credential schemas
@@ -145,5 +149,48 @@ describe('provider flags with an older backend', () => {
   it('is off when no provider is loaded', () => {
     expect(usesDiscoveryEndpoint(null)).toBe(false);
     expect(supportsCheckConnection(null)).toBe(false);
+  });
+});
+
+describe('GitHub providers (#7923)', () => {
+  const github = {
+    id: 'github',
+    uses_scopes: false,
+    refresh_scope: 'offline_access',
+    supports_check_connection: true,
+  };
+
+  it('have no scope list but can test the app and ask for a refresh token', () => {
+    expect(usesScopes(github)).toBe(false);
+    expect(supportsCheckConnection(github)).toBe(true);
+    expect(refreshScopeLabel(github)).toBe('offline_access');
+  });
+
+  it('keep the old behaviour for providers that send no flags', () => {
+    expect(usesScopes({ id: 'microsoft_entra' })).toBe(true);
+    expect(refreshScopeLabel({ id: 'microsoft_entra' })).toBe('offline_access');
+    expect(refreshScopeLabel({ id: 'atlassian_dc', refresh_scope: '' })).toBeNull();
+  });
+});
+
+describe('providerKindHint (#7923 D12)', () => {
+  it('tells OAuth Apps from GitHub Apps', () => {
+    expect(providerKindHint({ id: 'github' })).toContain('OAuth App');
+    expect(providerKindHint({ id: 'github_enterprise_app' })).toContain('installed');
+    expect(providerKindHint({ id: 'microsoft_entra' })).toBe('');
+  });
+});
+
+describe('projectChoices (#7923)', () => {
+  it('puts the public project first as "Public — all projects"', () => {
+    const { options, label } = projectChoices(
+      [3, 1, 25],
+      { 1: 'promptlib_public (ID: 1)', 3: 'p3 (ID: 3)' },
+      1,
+    );
+    expect(options).toEqual([1, 3, 25]);
+    expect(label(1)).toBe('Public — all projects');
+    expect(label(3)).toBe('p3 (ID: 3)');
+    expect(label(25)).toBe('25');
   });
 });

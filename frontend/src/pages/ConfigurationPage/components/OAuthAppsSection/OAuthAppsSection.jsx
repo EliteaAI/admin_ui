@@ -38,17 +38,23 @@ const OAuthAppsSection = memo(() => {
 
   const { data, isFetching, isError } = useOAuthAppListQuery();
   const rows = useMemo(() => data?.rows ?? [], [data]);
-  const { data: providers = [] } = useOAuthAppProviderListQuery();
+  const { data: catalog } = useOAuthAppProviderListQuery();
+  const providers = useMemo(() => catalog?.rows ?? [], [catalog]);
   const providersText = useMemo(
     () =>
-      providers
-        .map(
-          provider =>
-            `${provider.label}: ${credentialTypeLabels(
-              provider,
-              provider.credential_types.map(type => type.type),
-            ).join(', ')}`,
-        )
+      // One entry per provider group (Microsoft, Atlassian, GitHub), so variants of one provider are not repeated
+      Object.entries(
+        providers.reduce((groups, provider) => {
+          const key = provider.group || provider.label;
+          const types = credentialTypeLabels(
+            provider,
+            provider.credential_types.map(type => type.type),
+          );
+          groups[key] = [...new Set([...(groups[key] ?? []), ...types])];
+          return groups;
+        }, {}),
+      )
+        .map(([group, types]) => `${group}: ${types.join(', ')}`)
         .join('; '),
     [providers],
   );

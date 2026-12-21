@@ -12,7 +12,11 @@ const oauthAppsApi = adminApi.injectEndpoints({
     // Providers and, per credential type, the scopes its credential schema offers
     oauthAppProviderList: build.query({
       query: () => ({ url: '/admin/oauth_app_providers/administration' }),
-      transformResponse: response => response?.rows ?? [],
+      // One cached call for the catalog and the project whose apps apply in every project
+      transformResponse: response => ({
+        rows: response?.rows ?? [],
+        publicProjectId: response?.public_project_id ?? null,
+      }),
     }),
 
     oauthAppCreate: build.mutation({

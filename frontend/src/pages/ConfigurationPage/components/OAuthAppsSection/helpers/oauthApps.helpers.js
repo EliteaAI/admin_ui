@@ -76,3 +76,30 @@ export const usesDiscoveryEndpoint = provider =>
 
 export const supportsCheckConnection = provider =>
   Boolean(provider) && provider.supports_check_connection !== false;
+
+// GitHub Apps grant access through the App's permissions: no scope list to edit (#7923)
+export const usesScopes = provider => Boolean(provider) && provider.uses_scopes !== false;
+
+// The scope that yields a refresh token, when the provider has one (offline_access); older backends: Entra's
+export const refreshScopeLabel = provider =>
+  provider?.refresh_scope === '' ? null : provider?.refresh_scope || 'offline_access';
+
+// D12: which kind of GitHub app the admin registers, shown under the provider picker
+const GITHUB_KIND_HINTS = {
+  github: 'OAuth App: users reach every repo they can access, limited by the scopes below.',
+  github_enterprise: 'OAuth App: users reach every repo they can access, limited by the scopes below.',
+  github_app: 'GitHub App: users reach only repos where this App is installed.',
+  github_enterprise_app: 'GitHub App: users reach only repos where this App is installed.',
+};
+export const providerKindHint = provider => GITHUB_KIND_HINTS[provider?.id] || '';
+
+// The public project first, as "Public — all projects": its apps apply in every project
+export const projectChoices = (values = [], labels = {}, publicId = null) => {
+  const label = id =>
+    id === publicId ? 'Public — all projects' : (labels[id] ?? labels[String(id)] ?? String(id));
+  const ordered =
+    publicId != null && values.includes(publicId)
+      ? [publicId, ...values.filter(v => v !== publicId)]
+      : values;
+  return { options: ordered, label };
+};

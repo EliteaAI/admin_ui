@@ -16,7 +16,6 @@ import {
   MenuItem,
   Switch,
   TextField,
-  Tooltip,
   Typography,
 } from '@mui/material';
 
@@ -32,12 +31,16 @@ import {
   emptyForm,
   formScopes,
   parseScopes,
+  projectChoices,
+  providerKindHint,
   providerOf,
+  refreshScopeLabel,
   scopesFieldText,
   supportsCheckConnection,
   toForm,
   typesMissingScopes,
   usesDiscoveryEndpoint,
+  usesScopes,
 } from '@/pages/ConfigurationPage/components/OAuthAppsSection/helpers/oauthApps.helpers';
 
 import ScopeOption from './ScopeOption';
@@ -50,13 +53,15 @@ const OAuthAppDialog = memo(props => {
 
   const styles = useMemo(() => oauthAppDialogStyles(), []);
   const isEdit = Boolean(app);
-  const { data: providers = [], isLoading: isLoadingProviders } = useOAuthAppProviderListQuery(undefined, {
-    skip: !open,
-  });
+  const { data: catalog, isLoading: isLoadingProviders } = useOAuthAppProviderListQuery(undefined, { skip: !open });
+  const providers = useMemo(() => catalog?.rows ?? [], [catalog]);
+  const publicProjectId = catalog?.publicProjectId ?? null;
   const [form, setForm] = useState(() => emptyForm(null));
   // The form as loaded: on edit, Save is enabled only once something differs from it
   const [initialForm, setInitialForm] = useState(() => emptyForm(null));
   const provider = providerOf(providers, form.provider);
+  // A provider serving one credential type needs no on/off switch per type (GitHub)
+  const singleType = (provider?.credential_types?.length ?? 0) === 1;
   const [replaceSecret, setReplaceSecret] = useState(false);
   const [error, setError] = useState('');
   const [checkResult, setCheckResult] = useState(null);
@@ -69,8 +74,10 @@ const OAuthAppDialog = memo(props => {
   const isSaving = isCreating || isUpdating;
 
   const { data: projectSuggestions } = useConfigSuggestionsQuery({ source: 'projects' }, { skip: !open });
-  const projectOptions = useMemo(() => projectSuggestions?.values ?? [], [projectSuggestions]);
-  const projectLabels = useMemo(() => projectSuggestions?.labels ?? {}, [projectSuggestions]);
+  const projects = useMemo(
+    () => projectChoices(projectSuggestions?.values, projectSuggestions?.labels, publicProjectId),
+    [projectSuggestions, publicProjectId],
+  );
 
   useEffect(() => {
     if (open && providers.length) {
@@ -252,11 +259,14 @@ const OAuthAppDialog = memo(props => {
               <TextField
                 select
                 label="Provider"
-                helperText={
+                helperText={[
                   providers.length > 1
                     ? 'Identity provider of this app. It cannot be changed later.'
-                    : `Identity provider of this app. Only ${provider.label} is available.`
-                }
+                    : `Identity provider of this app. Only ${provider.label} is available.`,
+                  providerKindHint(provider),
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
                 value={form.provider}
                 onChange={event => handleProviderChange(event.target.value)}
                 disabled={isEdit || providers.length < 2}
@@ -298,14 +308,14 @@ const OAuthAppDialog = memo(props => {
                     onChange={(_, checked) => setField('is_default', checked)}
                   />
                 }
-                label="Default app: users get this app and cannot choose a custom one"
+                label="Default app: credentials in the selected projects use this app automatically; users cannot pick another app or their own"
               />
               <Autocomplete
                 multiple
                 size="small"
-                options={projectOptions}
+                options={projects.options}
                 value={form.allowed_project_ids}
-                getOptionLabel={option => projectLabels[option] ?? String(option)}
+                getOptionLabel={projects.label}
                 onChange={(_, value) => setField('allowed_project_ids', value)}
                 renderInput={params => (
                   <TextField
@@ -313,7 +323,7 @@ const OAuthAppDialog = memo(props => {
                     label="Projects"
                     required
                     error={form.allowed_project_ids.length === 0}
-                    helperText="Required. The app applies only in the selected projects."
+                    helperText="Required. Pick Public for every project, or the team projects this app is for."
                   />
                 )}
               />
@@ -388,15 +398,18 @@ const OAuthAppDialog = memo(props => {
               />
             )}
 
-            <FormLabel>Credential types and scopes</FormLabel>
+            <FormLabel>{singleType ? 'Scopes' : 'Credential types and scopes'}</FormLabel>
             <Typography
               variant="bodySmall"
-              sx={styles.hint}
+              sx={styles.sectionHint}
             >
-              Switch off a type to stop offering this app for those credentials. Scopes are requested when
-              users sign in; the app registration must grant them.
+              {!usesScopes(provider)
+                ? 'Access comes from the permissions set on the GitHub App registration and the repos it is installed on. There are no scopes to choose.'
+                : singleType
+                  ? 'Requested when users sign in; the app registration must grant them.'
+                  : 'Switch off a type to stop offering this app for those credentials. Scopes are requested when users sign in; the app registration must grant them.'}
             </Typography>
-            {provider.credential_types.map(type => {
+            {(usesScopes(provider) ? provider.credential_types : []).map(type => {
               const isOn = form.credential_types.includes(type.type);
               const scopes = form.scopes[type.type] ?? [];
               return (
@@ -404,18 +417,19 @@ const OAuthAppDialog = memo(props => {
                   key={type.type}
                   sx={styles.scopeGroup}
                 >
-                  <FormControlLabel
-                    control={
-                      <Switch
-                        size="small"
-                        checked={isOn}
-                        onChange={(_, checked) => handleTypeToggle(type.type, checked)}
-                        data-testid={`oauth-app-type-${type.type}`}
-                      />
-                    }
-                    label={<Typography variant="labelMedium">{type.label}</Typography>}
-                  />
-                  {!isOn ? (
+                  {!singleType && (
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          checked={isOn}
+                          onChange={(_, checked) => handleTypeToggle(type.type, checked)}
+                          data-testid={`oauth-app-type-${type.type}`}
+                        />
+                      }
+                      label={<Typography variant="labelMedium">{type.label}</Typography>}
+                    />
+                  )}
+                  {isOn && !usesScopes(provider) ? null : !isOn ? (
                     <Typography
                       variant="bodySmall"
                       sx={styles.typeOff}
@@ -465,23 +479,28 @@ const OAuthAppDialog = memo(props => {
                 </Box>
               );
             })}
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={form.auto_refresh_token}
-                  onChange={(_, checked) => setField('auto_refresh_token', checked)}
+            {/* GitHub: an OAuth App's expiry setting decides refresh; a GitHub App always asks for it */}
+            {!provider.refresh_optional && usesScopes(provider) && (
+              <>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={form.auto_refresh_token}
+                      onChange={(_, checked) => setField('auto_refresh_token', checked)}
+                    />
+                  }
+                  label={`Auto refresh token${refreshScopeLabel(provider) ? ` (${refreshScopeLabel(provider)})` : ''}: keep users signed in`}
                 />
-              }
-              label="Auto refresh token (offline_access): keep users signed in"
-            />
-            <Typography
-              variant="bodySmall"
-              sx={styles.hint}
-            >
-              {form.auto_refresh_token
-                ? 'Sign-in asks for offline_access, so users stay signed in and scheduled runs can use a saved login.'
-                : 'Sign-in does not ask for offline_access: users sign in again about every hour, and scheduled runs cannot use a saved login.'}
-            </Typography>
+                <Typography
+                  variant="bodySmall"
+                  sx={styles.hint}
+                >
+                  {form.auto_refresh_token
+                    ? 'Sign-in asks for a refresh token, so users stay signed in and scheduled runs can use a saved login.'
+                    : `Sign-in asks for no refresh token: users sign in again when the access token expires, and scheduled runs cannot use a saved login.`}
+                </Typography>
+              </>
+            )}
           </>
         )}
       </DialogContent>
@@ -494,25 +513,20 @@ const OAuthAppDialog = memo(props => {
         </Alert>
       )}
       <DialogActions>
-        <Tooltip
-          title={
-            provider && !supportsCheckConnection(provider)
-              ? `Test connection is not available for ${provider.label} apps. A successful sign-in confirms the app.`
-              : ''
-          }
-        >
+        {/* A provider that cannot verify an app before sign-in shows no button (Atlassian) */}
+        {supportsCheckConnection(provider) && (
           <Box
             component="span"
             sx={styles.checkButton}
           >
             <Button
               onClick={handleCheck}
-              disabled={isSaving || isChecking || !isValid || !supportsCheckConnection(provider)}
+              disabled={isSaving || isChecking || !isValid}
             >
               {isChecking ? 'Testing...' : 'Test connection'}
             </Button>
           </Box>
-        </Tooltip>
+        )}
         <Button
           onClick={handleClose}
           disabled={isSaving}
@@ -574,6 +588,9 @@ const oauthAppDialogStyles = () => ({
     marginTop: '-0.75rem',
   }),
   typeOff: ({ palette }) => ({
+    color: palette.text.metrics,
+  }),
+  sectionHint: ({ palette }) => ({
     color: palette.text.metrics,
   }),
   scopeGroup: {
