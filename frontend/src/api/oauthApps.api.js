@@ -15,6 +15,12 @@ const oauthAppsApi = adminApi.injectEndpoints({
       transformResponse: response => response?.rows ?? [],
     }),
 
+    // Same call as the provider list: the id of the project whose apps apply in every project
+    oauthAppPublicProject: build.query({
+      query: () => ({ url: '/admin/oauth_app_providers/administration' }),
+      transformResponse: response => response?.public_project_id ?? null,
+    }),
+
     oauthAppCreate: build.mutation({
       query: body => ({ url: BASE, method: 'POST', body }),
       invalidatesTags: ['OAuthApps'],
@@ -44,6 +50,7 @@ const oauthAppsApi = adminApi.injectEndpoints({
 export const {
   useOauthAppListQuery: useOAuthAppListQuery,
   useOauthAppProviderListQuery: useOAuthAppProviderListQuery,
+  useOauthAppPublicProjectQuery: useOAuthAppPublicProjectQuery,
   useOauthAppCreateMutation: useOAuthAppCreateMutation,
   useOauthAppUpdateMutation: useOAuthAppUpdateMutation,
   useOauthAppCheckMutation: useOAuthAppCheckMutation,
