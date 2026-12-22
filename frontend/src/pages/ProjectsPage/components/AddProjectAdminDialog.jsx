@@ -89,7 +89,10 @@ const AddProjectAdminDialog = memo(props => {
       setSelectedRole('admin');
     } catch (err) {
       setError(
-        err?.data?.error ?? err?.error ?? (isExistingUser ? 'Failed to update role.' : 'Failed to add user.'),
+        err?.data?.[0]?.msg ??
+          err?.data?.error ??
+          err?.error ??
+          (isExistingUser ? 'Failed to update role.' : 'Failed to add user.'),
       );
     }
   }, [email, selectedRole, isExistingUser, existingUser, addAdmin, updateRole, project]);
