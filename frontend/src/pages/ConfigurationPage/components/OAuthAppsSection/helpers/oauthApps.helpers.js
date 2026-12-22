@@ -84,12 +84,16 @@ export const usesScopes = provider => Boolean(provider) && provider.uses_scopes 
 export const refreshScopeLabel = provider =>
   provider?.refresh_scope === '' ? null : provider?.refresh_scope || 'offline_access';
 
-// D12: which kind of GitHub app the admin registers, shown under the provider picker
+// D12: which kind of app the admin registers, shown under the provider picker
 const GITHUB_KIND_HINTS = {
   github: 'OAuth App: users reach every repo they can access, limited by the scopes below.',
   github_enterprise: 'OAuth App: users reach every repo they can access, limited by the scopes below.',
   github_app: 'GitHub App: users reach only repos where this App is installed.',
   github_enterprise_app: 'GitHub App: users reach only repos where this App is installed.',
+  gitlab:
+    'OAuth application (user, group or instance owned): users reach every project they can access, limited by the scopes below.',
+  gitlab_self_managed:
+    'OAuth application on your instance (Admin area > Applications): users reach every project they can access, limited by the scopes below.',
 };
 export const providerKindHint = provider => GITHUB_KIND_HINTS[provider?.id] || '';
 
