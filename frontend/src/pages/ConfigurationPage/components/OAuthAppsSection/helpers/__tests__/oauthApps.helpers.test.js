@@ -4,6 +4,7 @@ import {
   defaultCredentialTypes,
   emptyForm,
   formScopes,
+  noScopesHint,
   parseScopes,
   projectChoices,
   providerKindHint,
@@ -178,6 +179,9 @@ describe('providerKindHint (#7923 D12)', () => {
     expect(providerKindHint({ id: 'github' })).toContain('OAuth App');
     expect(providerKindHint({ id: 'github_enterprise_app' })).toContain('installed');
     expect(providerKindHint({ id: 'gitlab_self_managed' })).toContain('Admin area');
+    expect(providerKindHint({ id: 'bitbucket_cloud' })).toContain('Refresh token');
+    expect(noScopesHint({ id: 'bitbucket_cloud' })).toContain('Bitbucket');
+    expect(noScopesHint({ id: 'github_app' })).toContain('GitHub App');
     expect(providerKindHint({ id: 'microsoft_entra' })).toBe('');
   });
 });
