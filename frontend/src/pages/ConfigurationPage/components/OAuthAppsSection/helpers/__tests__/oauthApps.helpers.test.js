@@ -177,6 +177,7 @@ describe('providerKindHint (#7923 D12)', () => {
   it('tells OAuth Apps from GitHub Apps', () => {
     expect(providerKindHint({ id: 'github' })).toContain('OAuth App');
     expect(providerKindHint({ id: 'github_enterprise_app' })).toContain('installed');
+    expect(providerKindHint({ id: 'gitlab_self_managed' })).toContain('Admin area');
     expect(providerKindHint({ id: 'microsoft_entra' })).toBe('');
   });
 });
