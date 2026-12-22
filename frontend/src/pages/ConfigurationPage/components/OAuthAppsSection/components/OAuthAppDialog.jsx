@@ -30,6 +30,7 @@ import {
   credentialTypeLabels,
   emptyForm,
   formScopes,
+  noScopesHint,
   parseScopes,
   projectChoices,
   providerKindHint,
@@ -404,7 +405,7 @@ const OAuthAppDialog = memo(props => {
               sx={styles.sectionHint}
             >
               {!usesScopes(provider)
-                ? 'Access comes from the permissions set on the GitHub App registration and the repos it is installed on. There are no scopes to choose.'
+                ? noScopesHint(provider)
                 : singleType
                   ? 'Requested when users sign in; the app registration must grant them.'
                   : 'Switch off a type to stop offering this app for those credentials. Scopes are requested when users sign in; the app registration must grant them.'}

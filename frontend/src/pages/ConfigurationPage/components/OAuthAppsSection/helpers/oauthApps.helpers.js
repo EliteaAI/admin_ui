@@ -92,9 +92,21 @@ const GITHUB_KIND_HINTS = {
   github_enterprise_app: 'GitHub App: users reach only repos where this App is installed.',
   gitlab:
     'OAuth application (user, group or instance owned): users reach every project they can access, limited by the scopes below.',
+  atlassian_dc:
+    'Application link of one Jira, Confluence or Bitbucket instance: switch on only the credential types of that instance.',
+  bitbucket_cloud:
+    'OAuth client of a Bitbucket workspace (Workspace settings > OAuth clients): allow the Authorization code and Refresh token grants.',
   gitlab_self_managed:
     'OAuth application on your instance (Admin area > Applications): users reach every project they can access, limited by the scopes below.',
 };
+// Providers whose access is set on their own side, so there are no scopes to choose here
+const NO_SCOPES_HINTS = {
+  bitbucket_cloud: 'Access comes from the scopes set on the OAuth client in Bitbucket. There are no scopes to choose here.',
+};
+export const noScopesHint = provider =>
+  NO_SCOPES_HINTS[provider?.id] ||
+  'Access comes from the permissions set on the GitHub App registration and the repos it is installed on. There are no scopes to choose.';
+
 export const providerKindHint = provider => GITHUB_KIND_HINTS[provider?.id] || '';
 
 // The public project first, as "Public — all projects": its apps apply in every project
