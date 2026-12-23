@@ -96,6 +96,8 @@ const GITHUB_KIND_HINTS = {
     'Application link of one Jira, Confluence or Bitbucket instance: switch on only the credential types of that instance.',
   bitbucket_cloud:
     'OAuth client of a Bitbucket workspace (Workspace settings > OAuth clients): allow the Authorization code and Refresh token grants.',
+  figma:
+    'Figma OAuth app: a private app serves only its own team or organization, a public app serves everyone after a Figma review. Select the same scopes in the Figma app.',
   gitlab_self_managed:
     'OAuth application on your instance (Admin area > Applications): users reach every project they can access, limited by the scopes below.',
 };
