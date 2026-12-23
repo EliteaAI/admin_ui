@@ -182,6 +182,7 @@ describe('providerKindHint (#7923 D12)', () => {
     expect(providerKindHint({ id: 'bitbucket_cloud' })).toContain('Refresh token');
     expect(noScopesHint({ id: 'bitbucket_cloud' })).toContain('Bitbucket');
     expect(noScopesHint({ id: 'github_app' })).toContain('GitHub App');
+    expect(providerKindHint({ id: 'figma' })).toContain('private app');
     expect(providerKindHint({ id: 'microsoft_entra' })).toBe('');
   });
 });
