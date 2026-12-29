@@ -137,6 +137,34 @@ describe('ReportsPage', () => {
     expect(calls.filter(call => call.path === ANSWERS_PATH)).toHaveLength(1);
   });
 
+  it('cancels the request in flight when the page is left', async () => {
+    const user = userEvent.setup();
+    const signals = [];
+    mockApi({
+      [`GET ${LIST_PATH}`]: ok({ result: [SURVEY] }),
+      [`GET ${ANSWERS_PATH}`]: () => new Promise(() => {}),
+    });
+    const stub = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(request => {
+        if (request.url.includes('survey_answers')) signals.push(request.signal);
+        return stub(request);
+      }),
+    );
+    const { unmount } = renderPage();
+
+    await chooseSurvey(user);
+    await user.click(screen.getByRole('button', { name: '7d' }));
+    await user.click(screen.getByRole('button', { name: 'Generate' }));
+    await waitFor(() => expect(signals).toHaveLength(1));
+    expect(signals[0].aborted).toBe(false);
+
+    unmount();
+
+    await waitFor(() => expect(signals[0].aborted).toBe(true));
+  });
+
   it('still loads the whole report from an older server that does not know cursors', async () => {
     const user = userEvent.setup();
     const all = Array.from({ length: 1500 }, (_, index) => ({

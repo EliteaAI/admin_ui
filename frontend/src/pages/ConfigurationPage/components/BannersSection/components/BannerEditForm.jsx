@@ -5,9 +5,9 @@ import { useTheme } from '@mui/material/styles';
 
 import {
   ICON_OPTIONS,
-  PLACEMENT_OPTIONS,
   STYLE_OPTIONS,
 } from '@/pages/ConfigurationPage/components/BannersSection/constants/banners.constants';
+import { PLACEMENT_OPTIONS } from '@/pages/ConfigurationPage/constants/placement.constants';
 import { EditorView } from '@codemirror/view';
 import CodeMirror from '@uiw/react-codemirror';
 

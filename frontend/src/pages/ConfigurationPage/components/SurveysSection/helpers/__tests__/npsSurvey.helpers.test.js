@@ -12,6 +12,7 @@ import {
   isNpsLayoutOn,
   restoreDefaultSurvey,
 } from '@/pages/ConfigurationPage/components/SurveysSection/helpers/npsSurvey.helpers';
+import { extractSurveySettings } from '@/pages/ConfigurationPage/components/SurveysSection/helpers/surveySettings.helpers';
 
 const ERROR = 'Enter a number from 1 to 2000';
 
@@ -23,6 +24,24 @@ const makeSavedDefault = () => {
 
   return survey;
 };
+
+// What the server returns for the "NPS Elitea" survey of the old seed: no marker, no default key
+const makeSurveyOfTheOldSeed = () => ({
+  id: 9,
+  name: 'NPS Elitea',
+  description: 'old',
+  enabled: true,
+  dismissible: true,
+  questions: [
+    {
+      id: 55,
+      position: 0,
+      title: LEGACY_SCORE_TITLE,
+      question_type: 'slider',
+      options: { min: 0, max: 10, min_label: 'Not likely', max_label: 'Very likely', style: 'buttons' },
+    },
+  ],
+});
 
 const questionByKey = (survey, key) =>
   survey.questions.find(question => question.options?.default_key === key);
@@ -399,6 +418,16 @@ describe('restoreDefaultSurvey (AC-52 to AC-55)', () => {
     expect(questionByKey(restored, 'score').id).toBe(55);
     expect(restored.questions).toHaveLength(4);
     expect(isDefaultState(restored)).toBe(true);
+  });
+
+  it('keeps the score question of the old seed when its title was edited in the form (AC-55)', () => {
+    const old = makeSurveyOfTheOldSeed();
+    const form = extractSurveySettings(old);
+    form.questions[0].title = 'Reworded score question';
+
+    const restored = restoreDefaultSurvey(form);
+
+    expect(questionByKey(restored, 'score').id).toBe(55);
   });
 
   it('does not reuse a legacy-looking question once the survey has default keys', () => {

@@ -5,8 +5,8 @@ import { Box, Chip, IconButton, Skeleton, Tooltip } from '@mui/material';
 
 import { GridTableBody, GridTableContainer, GridTableHeader, GridTableRow } from '@/components/GridTable';
 import { useResponsiveColumns } from '@/hooks/useResponsiveColumns.hooks';
-import { PLACEMENT_OPTIONS } from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
 import { getSurveyPlacement } from '@/pages/ConfigurationPage/components/SurveysSection/helpers/surveySettings.helpers';
+import { PLACEMENT_OPTIONS } from '@/pages/ConfigurationPage/constants/placement.constants';
 
 const SURVEYS_COLUMNS = [
   { field: 'name', label: 'Name', width: '1fr', sortable: false },

@@ -5,8 +5,8 @@ import { Alert, Box, MenuItem, Select, Typography } from '@mui/material';
 import {
   DEFAULT_PLACEMENT,
   NON_DISMISSIBLE_CENTER_WARNING,
-  PLACEMENT_OPTIONS,
 } from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
+import { PLACEMENT_OPTIONS } from '@/pages/ConfigurationPage/constants/placement.constants';
 
 const PlacementField = memo(props => {
   const { placement, dismissible, onChange } = props;

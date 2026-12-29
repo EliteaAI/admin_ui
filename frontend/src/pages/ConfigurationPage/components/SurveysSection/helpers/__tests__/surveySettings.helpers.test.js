@@ -87,6 +87,22 @@ describe('extractSurveySettings', () => {
     expect(extractSurveySettings(survey).default_survey).toBe('nps');
   });
 
+  it('gives the score question of the old seed its default key, so a title edit cannot lose it', () => {
+    const survey = makeSurvey({ name: 'NPS Elitea' });
+    survey.questions[0].title = LEGACY_SCORE_TITLE;
+
+    const form = extractSurveySettings(survey);
+
+    expect(form.questions[0].options).toEqual({ min: 0, max: 10, default_key: 'score' });
+    expect(form.questions[1].options).toBeNull();
+  });
+
+  it('adds no default key to a survey of the admin with the same name', () => {
+    const form = extractSurveySettings(makeSurvey({ name: 'NPS Elitea' }));
+
+    expect(form.questions[0].options).toEqual({ min: 0, max: 10 });
+  });
+
   it('does not count a survey of the admin with the same name as the default survey', () => {
     expect(extractSurveySettings(makeSurvey({ name: 'NPS Elitea' })).default_survey).toBeNull();
   });

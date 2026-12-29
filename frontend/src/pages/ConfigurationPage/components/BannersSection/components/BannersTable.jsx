@@ -7,7 +7,7 @@ import { Box, Chip, IconButton, Skeleton, Tooltip } from '@mui/material';
 
 import { GridTableBody, GridTableContainer, GridTableHeader, GridTableRow } from '@/components/GridTable';
 import { useResponsiveColumns } from '@/hooks/useResponsiveColumns.hooks';
-import { PLACEMENT_OPTIONS } from '@/pages/ConfigurationPage/components/BannersSection/constants/banners.constants';
+import { PLACEMENT_OPTIONS } from '@/pages/ConfigurationPage/constants/placement.constants';
 
 const BANNERS_COLUMNS = [
   { field: 'order', label: '#', width: '3rem', sortable: false },

@@ -1,11 +1,3 @@
-// Same values and labels as the banner placement options. They are repeated here on purpose: a section
-// module never imports another section's private files.
-export const PLACEMENT_OPTIONS = [
-  { value: 'top', label: 'Top' },
-  { value: 'center', label: 'Center' },
-  { value: 'bottom_right', label: 'Bottom-right corner' },
-];
-
 export const DEFAULT_PLACEMENT = 'bottom_right';
 
 export const NPS_LAYOUT = 'nps';
@@ -18,6 +10,9 @@ export const NPS_SCORE_MAX = 10;
 export const DEFAULT_SURVEY_MARKER = 'nps';
 
 export const DEFAULT_SURVEY_NAME = 'NPS Elitea';
+
+// Default key of the score question: Restore default keeps the question (and its answers) that carries it
+export const DEFAULT_SCORE_KEY = 'score';
 
 // Title of the only question of the "NPS Elitea" survey created before this release
 export const LEGACY_SCORE_TITLE = 'How likely are you to recommend Elitea to a friend or colleague?';

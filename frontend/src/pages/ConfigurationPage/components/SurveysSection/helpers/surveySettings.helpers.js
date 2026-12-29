@@ -1,10 +1,11 @@
 import {
   DEFAULT_PLACEMENT,
+  DEFAULT_SCORE_KEY,
   DEFAULT_SURVEY_MARKER,
   DEFAULT_SURVEY_NAME,
   LEGACY_SCORE_TITLE,
-  PLACEMENT_OPTIONS,
 } from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
+import { PLACEMENT_OPTIONS } from '@/pages/ConfigurationPage/constants/placement.constants';
 
 const PLACEMENT_VALUES = PLACEMENT_OPTIONS.map(option => option.value);
 
@@ -83,11 +84,27 @@ export const extractSurveySettings = survey => {
     !questions.some(question => question.options?.default_key) &&
     questions.some(question => question.question_type === 'slider' && question.title === LEGACY_SCORE_TITLE);
 
+  // The score question of the old seed gets its default key here, so a later edit of its title in the form
+  // cannot make Restore default lose it (and delete its answers on save)
+  const legacyScoreIndex = isLegacyDefault
+    ? questions.findIndex(
+        question => question.question_type === 'slider' && question.title === LEGACY_SCORE_TITLE,
+      )
+    : -1;
+
   return {
     ...survey,
     placement: getSurveyPlacement(survey),
     default_survey: hasMarker || isLegacyDefault ? DEFAULT_SURVEY_MARKER : null,
-    questions: questions.map(question => ({ ...question, options: stripSettings(question.options) })),
+    questions: questions.map((question, index) => {
+      const options = stripSettings(question.options);
+
+      return {
+        ...question,
+        options:
+          index === legacyScoreIndex ? { ...(options ?? {}), default_key: DEFAULT_SCORE_KEY } : options,
+      };
+    }),
   };
 };
 

@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
@@ -93,6 +93,15 @@ const ReportsPage = memo(() => {
   const selectedSurvey = surveys.find(s => s.id === selectedSurveyId) ?? null;
 
   const canGenerate = !!selectedSurveyId && !!dateFrom && !!dateTo;
+
+  // Leaving the page stops a running load: the sequential loader would keep requesting pages in the background
+  useEffect(
+    () => () => {
+      requestIdRef.current += 1;
+      abortRef.current?.abort();
+    },
+    [],
+  );
 
   // A change of any filter drops the running load and the shown result: neither belongs to the new filters
   const resetReport = useCallback(() => {
