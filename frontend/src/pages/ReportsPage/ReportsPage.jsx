@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
@@ -22,6 +22,7 @@ import { DrawerPageHeader } from '@/components/DrawerPageHeader';
 import { usePageTitle } from '@/hooks/usePageTitle.hooks';
 
 import { exportSurveyXlsx } from './helpers/exportSurveyXlsx.helpers';
+import { fetchAllAnswerRows } from './helpers/fetchAllAnswerRows.helpers';
 
 const DATE_PRESETS = [
   {
@@ -76,14 +77,17 @@ const ReportsPage = memo(() => {
   usePageTitle('Survey Reports');
 
   const { data: surveys = [], isLoading: surveysLoading } = useSurveyListQuery();
-  const [triggerAnswers, { isFetching }] = useLazySurveyAnswersQuery();
+  const [triggerAnswers] = useLazySurveyAnswersQuery();
 
   const [selectedSurveyId, setSelectedSurveyId] = useState('');
   const [dateFrom, setDateFrom] = useState(null);
   const [dateTo, setDateTo] = useState(null);
   const [activePreset, setActivePreset] = useState(null);
   const [error, setError] = useState('');
+  const [errorSeverity, setErrorSeverity] = useState('info');
   const [tableData, setTableData] = useState(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const requestIdRef = useRef(0);
 
   const selectedSurvey = surveys.find(s => s.id === selectedSurveyId) ?? null;
 
@@ -110,24 +114,40 @@ const ReportsPage = memo(() => {
 
   const handleGenerate = useCallback(async () => {
     if (!selectedSurveyId) return;
+
+    requestIdRef.current += 1;
+    const requestId = requestIdRef.current;
+
     setError('');
     setTableData(null);
+    setIsGenerating(true);
 
     try {
-      const params = { surveyId: selectedSurveyId, limit: 10000, offset: 0 };
-      if (dateFrom) params.dateFrom = dateFrom.toISOString();
-      if (dateTo) params.dateTo = dateTo.toISOString();
+      const baseParams = { surveyId: selectedSurveyId };
+      if (dateFrom) baseParams.dateFrom = dateFrom.toISOString();
+      if (dateTo) baseParams.dateTo = dateTo.toISOString();
 
-      const result = await triggerAnswers(params).unwrap();
+      const rows = await fetchAllAnswerRows({
+        fetchPage: ({ offset, limit }) => triggerAnswers({ ...baseParams, limit, offset }).unwrap(),
+      });
 
-      if (!result?.rows?.length) {
+      if (requestId !== requestIdRef.current) return;
+
+      if (rows.length === 0) {
+        setErrorSeverity('info');
         setError(`No responses for "${selectedSurvey?.name ?? 'survey'}" in the selected period.`);
         return;
       }
 
-      setTableData(result.rows);
+      setTableData(rows);
     } catch (err) {
-      setError(err?.data?.message ?? err?.message ?? 'Failed to generate report');
+      if (requestId !== requestIdRef.current) return;
+
+      console.error(err);
+      setErrorSeverity('error');
+      setError(err?.data?.message ?? err?.data?.error ?? err?.message ?? 'Failed to generate report');
+    } finally {
+      if (requestId === requestIdRef.current) setIsGenerating(false);
     }
   }, [selectedSurveyId, dateFrom, dateTo, triggerAnswers, selectedSurvey]);
 
@@ -172,7 +192,7 @@ const ReportsPage = memo(() => {
       variant="contained"
       size="small"
       startIcon={
-        isFetching ? (
+        isGenerating ? (
           <CircularProgress
             size={14}
             color="inherit"
@@ -182,7 +202,7 @@ const ReportsPage = memo(() => {
         )
       }
       onClick={handleGenerate}
-      disabled={!canGenerate || isFetching}
+      disabled={!canGenerate || isGenerating}
       sx={styles.generateButton}
     >
       Generate
@@ -214,6 +234,8 @@ const ReportsPage = memo(() => {
               value={selectedSurveyId}
               label="Survey"
               onChange={e => {
+                requestIdRef.current += 1;
+                setIsGenerating(false);
                 setSelectedSurveyId(e.target.value);
                 setError('');
                 setTableData(null);
@@ -274,7 +296,7 @@ const ReportsPage = memo(() => {
 
         {error && (
           <Alert
-            severity="info"
+            severity={errorSeverity}
             onClose={() => setError('')}
             sx={styles.gapBelow}
           >

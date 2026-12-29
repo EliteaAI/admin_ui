@@ -5,6 +5,8 @@ import { Box, Chip, IconButton, Skeleton, Tooltip } from '@mui/material';
 
 import { GridTableBody, GridTableContainer, GridTableHeader, GridTableRow } from '@/components/GridTable';
 import { useResponsiveColumns } from '@/hooks/useResponsiveColumns.hooks';
+import { PLACEMENT_OPTIONS } from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
+import { getSurveyPlacement } from '@/pages/ConfigurationPage/components/SurveysSection/helpers/surveySettings.helpers';
 
 const SURVEYS_COLUMNS = [
   { field: 'name', label: 'Name', width: '1fr', sortable: false },
@@ -15,6 +17,7 @@ const SURVEYS_COLUMNS = [
     sortable: false,
     hideBelow: 800,
   },
+  { field: 'placement', label: 'Placement', width: '10rem', sortable: false, hideBelow: 700 },
   {
     field: 'enabled',
     label: 'Status',
@@ -31,6 +34,8 @@ const SURVEYS_COLUMNS = [
   { field: 'actions', label: 'Actions', width: '5.5rem', sortable: false },
 ];
 
+const PLACEMENT_LABELS = Object.fromEntries(PLACEMENT_OPTIONS.map(option => [option.value, option.label]));
+
 const SurveysTable = memo(props => {
   const { surveys = [], isFetching = false, onRowClick, onDelete } = props;
 
@@ -43,6 +48,7 @@ const SurveysTable = memo(props => {
       surveys.map(s => ({
         ...s,
         questions_count: s.questions?.length ?? 0,
+        placement: getSurveyPlacement(s),
       })),
     [surveys],
   );
@@ -64,6 +70,9 @@ const SurveysTable = memo(props => {
           variant="outlined"
         />
       );
+    }
+    if (column.field === 'placement') {
+      return PLACEMENT_LABELS[value] ?? String(value || '-');
     }
     if (column.field === 'questions_count') {
       return String(value ?? 0);
