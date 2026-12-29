@@ -126,12 +126,71 @@ describe('fetchAllAnswerRows', () => {
     expect(fetchPage).toHaveBeenCalledTimes(500);
   });
 
-  it('refuses a server that cannot page by cursor and has more rows than it sent', async () => {
-    // an older social ignores the cursor: it sends the first rows and the total, and no cursor fields
-    const fetchPage = vi.fn().mockResolvedValue({ total: 2500, rows: makeRows(0, 1000) });
+  describe('against an older server that does not know cursors', () => {
+    // it answers `{ total, rows }` for `limit` and `offset`, newest first, and ignores `cursor`
+    const makeOldServer = total => {
+      const all = makeRows(0, total);
+      return vi.fn(async ({ limit, offset = 0 }) => ({ total, rows: all.slice(offset, offset + limit) }));
+    };
 
-    await expect(fetchAllAnswerRows({ fetchPage })).rejects.toThrow('cannot page the report by cursor');
-    expect(fetchPage).toHaveBeenCalledTimes(1);
+    it('reads every row by offset', async () => {
+      const fetchPage = makeOldServer(2500);
+
+      const rows = await fetchAllAnswerRows({ fetchPage });
+
+      expect(rows).toHaveLength(2500);
+      expect(fetchPage).toHaveBeenCalledTimes(3);
+      expect(fetchPage).toHaveBeenNthCalledWith(1, { limit: 1000 });
+      expect(fetchPage).toHaveBeenNthCalledWith(2, { offset: 1000, limit: 1000 });
+      expect(fetchPage).toHaveBeenNthCalledWith(3, { offset: 2000, limit: 1000 });
+    });
+
+    it('does not ask for a second page when the first holds every row', async () => {
+      const fetchPage = makeOldServer(3);
+
+      expect(await fetchAllAnswerRows({ fetchPage })).toHaveLength(3);
+      expect(fetchPage).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops when the server answers no more rows before the total is reached', async () => {
+      const fetchPage = vi
+        .fn()
+        .mockResolvedValueOnce({ total: 5000, rows: makeRows(0, 1000) })
+        .mockResolvedValueOnce({ total: 5000, rows: [] });
+
+      expect(await fetchAllAnswerRows({ fetchPage })).toHaveLength(1000);
+      expect(fetchPage).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps a row once when a new answer pushes it onto the next page', async () => {
+      const fetchPage = vi
+        .fn()
+        .mockResolvedValueOnce({ total: 4, rows: [{ id: 4 }, { id: 3 }] })
+        // a new answer arrived: row 3 is now the first row of the next page
+        .mockResolvedValueOnce({ total: 5, rows: [{ id: 3 }, { id: 2 }] });
+
+      const rows = await fetchAllAnswerRows({ fetchPage, pageSize: 2 });
+
+      expect(rows.map(row => row.id).sort()).toEqual([2, 3, 4]);
+    });
+
+    it('requests no further page once the signal is aborted', async () => {
+      const controller = new AbortController();
+      const fetchPage = vi.fn().mockImplementation(async () => {
+        controller.abort();
+        return { total: 5000, rows: makeRows(0, 1000) };
+      });
+
+      await expect(fetchAllAnswerRows({ fetchPage, signal: controller.signal })).rejects.toThrow();
+      expect(fetchPage).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops after the page cap when the total never ends', async () => {
+      const fetchPage = vi.fn().mockResolvedValue({ total: 1e9, rows: [{ id: 1 }] });
+
+      await expect(fetchAllAnswerRows({ fetchPage, pageSize: 1 })).rejects.toThrow('too large');
+      expect(fetchPage).toHaveBeenCalledTimes(500);
+    });
   });
 
   it('accepts a server without cursor fields when the first page holds every row', async () => {

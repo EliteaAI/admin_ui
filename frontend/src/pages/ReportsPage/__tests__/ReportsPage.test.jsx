@@ -137,12 +137,23 @@ describe('ReportsPage', () => {
     expect(calls.filter(call => call.path === ANSWERS_PATH)).toHaveLength(1);
   });
 
-  it('says the server must be updated when it cannot page by cursor', async () => {
+  it('still loads the whole report from an older server that does not know cursors', async () => {
     const user = userEvent.setup();
-    mockApi({
+    const all = Array.from({ length: 1500 }, (_, index) => ({
+      id: index + 1,
+      user_id: index + 1,
+      user_email: `user${index + 1}@example.com`,
+      question_id: 11,
+      answer: { value: 8 },
+    }));
+    const calls = mockApi({
       [`GET ${LIST_PATH}`]: ok({ result: [SURVEY] }),
-      // an older social: rows and a total, no cursor fields, more rows than it sent
-      [`GET ${ANSWERS_PATH}`]: ok({ result: { total: 2500, rows: [ANSWER_ROW] } }),
+      // an older social: `total` and `rows`, no cursor fields, and it pages by offset
+      [`GET ${ANSWERS_PATH}`]: ({ params }) => {
+        const offset = Number(params.offset ?? 0);
+        const limit = Number(params.limit);
+        return ok({ result: { total: all.length, rows: all.slice(offset, offset + limit) } });
+      },
     });
     renderPage();
 
@@ -150,7 +161,9 @@ describe('ReportsPage', () => {
     await user.click(screen.getByRole('button', { name: '7d' }));
     await user.click(screen.getByRole('button', { name: 'Generate' }));
 
-    expect(await screen.findByText(/cannot page the report by cursor/)).toBeInTheDocument();
-    expect(screen.queryByText('ann@example.com')).not.toBeInTheDocument();
+    expect(await screen.findByText('1500 responses')).toBeInTheDocument();
+    const answerCalls = calls.filter(call => call.path === ANSWERS_PATH);
+    expect(answerCalls.map(call => call.params.offset)).toEqual([undefined, '1000']);
+    expect(answerCalls.every(call => call.params.cursor === undefined)).toBe(true);
   });
 });

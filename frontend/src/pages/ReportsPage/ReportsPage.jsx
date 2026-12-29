@@ -162,8 +162,8 @@ const ReportsPage = memo(() => {
 
       const rows = await fetchAllAnswerRows({
         signal: controller.signal,
-        fetchPage: ({ cursor, direction, limit }) => {
-          const request = triggerAnswers({ ...baseParams, limit, cursor, direction });
+        fetchPage: ({ cursor, direction, offset, limit }) => {
+          const request = triggerAnswers({ ...baseParams, limit, offset, cursor, direction });
           const abortRequest = () => request.abort();
 
           controller.signal.addEventListener('abort', abortRequest, { once: true });
