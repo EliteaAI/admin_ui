@@ -97,14 +97,16 @@ describe('extractSurveySettings', () => {
     expect(form.questions[1].options).toBeNull();
   });
 
-  it('adds no default key to a survey of the admin with the same name', () => {
+  it('adds no default key to a question that is not the old score question', () => {
     const form = extractSurveySettings(makeSurvey({ name: 'NPS Elitea' }));
 
     expect(form.questions[0].options).toEqual({ min: 0, max: 10 });
   });
 
-  it('does not count a survey of the admin with the same name as the default survey', () => {
-    expect(extractSurveySettings(makeSurvey({ name: 'NPS Elitea' })).default_survey).toBeNull();
+  it('counts a survey named NPS Elitea without markers as the default survey, also when its question was reworded', () => {
+    const form = extractSurveySettings(makeSurvey({ name: 'NPS Elitea' }));
+
+    expect(form.default_survey).toBe('nps');
   });
 
   it('does not count a renamed survey that has default keys but no marker', () => {

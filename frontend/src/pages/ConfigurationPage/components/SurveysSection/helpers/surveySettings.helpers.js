@@ -72,17 +72,15 @@ const stripSettings = options => {
 /**
  * Turns a survey from the server into form state: `placement` and `default_survey` become survey-level
  * fields and are removed from the question options, so a retype or a reorder in the form cannot lose them.
- * A survey named like the default one that has no markers and still has the score question of the old seed
- * (created before this release) counts as the default survey. A survey of the admin's own with the same name
- * does not.
+ * A survey named like the default one that has no marker and no default keys (created before this release)
+ * counts as the default survey, so Restore default is available for it, also when its questions were edited.
+ * Its score question keeps its answers on restore only while it is still a slider with the original title.
  */
 export const extractSurveySettings = survey => {
   const questions = survey?.questions ?? [];
   const hasMarker = questions.some(question => question.options?.default_survey === DEFAULT_SURVEY_MARKER);
   const isLegacyDefault =
-    survey?.name === DEFAULT_SURVEY_NAME &&
-    !questions.some(question => question.options?.default_key) &&
-    questions.some(question => question.question_type === 'slider' && question.title === LEGACY_SCORE_TITLE);
+    survey?.name === DEFAULT_SURVEY_NAME && !questions.some(question => question.options?.default_key);
 
   // The score question of the old seed gets its default key here, so a later edit of its title in the form
   // cannot make Restore default lose it (and delete its answers on save)

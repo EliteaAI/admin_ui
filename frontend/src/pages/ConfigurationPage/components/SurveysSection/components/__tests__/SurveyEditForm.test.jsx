@@ -100,17 +100,16 @@ describe('SurveyEditForm', () => {
     expect(screen.getAllByText(/^Question \d$/)).toHaveLength(4);
   });
 
-  it('restores the default state after a change, and Discard brings the saved version back', async () => {
+  // The default survey as an admin left it: renamed and saved, so Restore default has something to restore
+  const makeEditedDefault = () => ({ ...makeServerDefault(), name: 'Our feedback' });
+
+  it('restores the default state after a change', async () => {
     const user = userEvent.setup();
-    renderForm({ survey: makeServerDefault(), isNew: false });
+    renderForm({ survey: makeEditedDefault(), isNew: false });
 
-    const nameField = screen.getByRole('textbox', { name: /survey name/i });
-    await user.clear(nameField);
-    await user.type(nameField, 'Renamed');
-
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     const restoreButton = screen.getByTestId('survey-form-restore-default-button');
     expect(restoreButton).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 
     await user.click(restoreButton);
     expect(screen.getByText('Restore default survey')).toBeInTheDocument();
@@ -125,26 +124,53 @@ describe('SurveyEditForm', () => {
     await waitFor(() => expect(screen.queryByText('Restore default survey')).not.toBeInTheDocument());
 
     expect(screen.getByRole('textbox', { name: /survey name/i })).toHaveValue('NPS Elitea');
-    // Equal to the saved default again, so there is nothing to save
+    // The restored form differs from the saved survey, so it can be saved
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('brings the saved version back when Discard is selected after Restore default', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderForm({ survey: makeEditedDefault(), isNew: false });
+
+    await user.click(screen.getByTestId('survey-form-restore-default-button'));
+    await user.click(screen.getByTestId('survey-restore-confirm-button'));
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: /survey name/i })).toHaveValue('NPS Elitea'),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+
+    expect(screen.getByRole('textbox', { name: /survey name/i })).toHaveValue('Our feedback');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('saves a restored survey with the settings written into the first question', async () => {
     const user = userEvent.setup();
-    const { onSave } = renderForm({ survey: makeServerDefault(), isNew: false });
+    const { onSave } = renderForm({ survey: makeEditedDefault(), isNew: false });
 
-    const nameField = screen.getByRole('textbox', { name: /survey name/i });
-    await user.clear(nameField);
-    await user.type(nameField, 'Renamed');
+    await user.click(screen.getByTestId('survey-form-restore-default-button'));
+    await user.click(screen.getByTestId('survey-restore-confirm-button'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(onSave).toHaveBeenCalledTimes(1);
-    // The form hands over its own state; placement and marker are still survey-level fields there
+    // The form hands over its own state, where placement and the marker are survey-level fields
     expect(onSave.mock.calls[0][0]).toMatchObject({
-      name: 'Renamed',
+      name: 'NPS Elitea',
+      enabled: false,
       placement: 'bottom_right',
       default_survey: 'nps',
     });
+    // The section writes them into the first question before sending
+    const [first] = applySurveySettings(onSave.mock.calls[0][0]).questions;
+    expect(first.options).toMatchObject({
+      placement: 'bottom_right',
+      default_survey: 'nps',
+      default_key: 'score',
+    });
+    // The questions of the default survey that were saved keep their ids, so their answers are kept
+    expect(first.id).toBe(100);
   });
 
   it('does not show Restore default for a survey without the default marker', () => {
