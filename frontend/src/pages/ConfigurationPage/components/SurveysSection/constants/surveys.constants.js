@@ -26,7 +26,7 @@ export const CHARACTER_LIMIT_ERROR = 'Enter a number from 1 to 2000';
 export const NPS_MUST_BE_FIRST_ERROR = 'The NPS question must be first';
 export const NPS_LAYOUT_HINT = 'Shows all questions in one card. Only the score is required.';
 export const NON_DISMISSIBLE_CENTER_WARNING =
-  'A non-dismissible centered survey blocks ELITEA for every user until they answer it.';
+  'A non-dismissible centered survey blocks ELITEA for every user until they answer it. If sending the answer fails, the user can close it until the next page load.';
 export const RESTORE_DISABLED_TOOLTIP = 'This survey already has the default settings';
 
 // The default survey in the shape the form works with: `placement` and `default_survey` are survey-level

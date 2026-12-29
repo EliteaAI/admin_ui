@@ -37,13 +37,14 @@ const surveysApi = adminApi.injectEndpoints({
     }),
 
     surveyAnswers: build.query({
-      query: ({ surveyId, dateFrom, dateTo, limit = 1000, offset = 0 }) => ({
+      query: ({ surveyId, dateFrom, dateTo, limit = 1000, cursor, direction }) => ({
         url: `social/survey_answers/${SURVEY_MODE}/${surveyId}`,
         params: {
           ...(dateFrom && { date_from: dateFrom }),
           ...(dateTo && { date_to: dateTo }),
           limit,
-          offset,
+          ...(cursor && { cursor }),
+          ...(direction && { direction }),
         },
       }),
       transformResponse: response => response.result ?? { total: 0, rows: [] },

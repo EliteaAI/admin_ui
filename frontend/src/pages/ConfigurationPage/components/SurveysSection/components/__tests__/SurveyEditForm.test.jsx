@@ -65,7 +65,7 @@ describe('SurveyEditForm', () => {
 
     expect(
       screen.getByText(
-        'A non-dismissible centered survey blocks ELITEA for every user until they answer it.',
+        'A non-dismissible centered survey blocks ELITEA for every user until they answer it. If sending the answer fails, the user can close it until the next page load.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create' })).toBeEnabled();

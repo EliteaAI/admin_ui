@@ -128,7 +128,8 @@ const ReportsPage = memo(() => {
       if (dateTo) baseParams.dateTo = dateTo.toISOString();
 
       const rows = await fetchAllAnswerRows({
-        fetchPage: ({ offset, limit }) => triggerAnswers({ ...baseParams, limit, offset }).unwrap(),
+        fetchPage: ({ cursor, direction, limit }) =>
+          triggerAnswers({ ...baseParams, limit, cursor, direction }).unwrap(),
       });
 
       if (requestId !== requestIdRef.current) return;
