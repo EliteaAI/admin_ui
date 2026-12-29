@@ -184,7 +184,6 @@ const ReportsPage = memo(() => {
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
 
-      console.error(err);
       setErrorSeverity('error');
       setError(err?.data?.message ?? err?.data?.error ?? err?.message ?? 'Failed to generate report');
     } finally {
