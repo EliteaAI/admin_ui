@@ -106,4 +106,51 @@ describe('ReportsPage', () => {
 
     expect(screen.queryByText('ann@example.com')).not.toBeInTheDocument();
   });
+
+  it('cancels the request in flight when the date range changes', async () => {
+    const user = userEvent.setup();
+    const signals = [];
+    const realFetch = () => globalThis.fetch;
+    const calls = mockApi({
+      [`GET ${LIST_PATH}`]: ok({ result: [SURVEY] }),
+      [`GET ${ANSWERS_PATH}`]: () => new Promise(() => {}),
+    });
+    const stub = realFetch();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(request => {
+        if (request.url.includes('survey_answers')) signals.push(request.signal);
+        return stub(request);
+      }),
+    );
+    renderPage();
+
+    await chooseSurvey(user);
+    await user.click(screen.getByRole('button', { name: '7d' }));
+    await user.click(screen.getByRole('button', { name: 'Generate' }));
+    await waitFor(() => expect(signals).toHaveLength(1));
+    expect(signals[0].aborted).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+
+    await waitFor(() => expect(signals[0].aborted).toBe(true));
+    expect(calls.filter(call => call.path === ANSWERS_PATH)).toHaveLength(1);
+  });
+
+  it('says the server must be updated when it cannot page by cursor', async () => {
+    const user = userEvent.setup();
+    mockApi({
+      [`GET ${LIST_PATH}`]: ok({ result: [SURVEY] }),
+      // an older social: rows and a total, no cursor fields, more rows than it sent
+      [`GET ${ANSWERS_PATH}`]: ok({ result: { total: 2500, rows: [ANSWER_ROW] } }),
+    });
+    renderPage();
+
+    await chooseSurvey(user);
+    await user.click(screen.getByRole('button', { name: '7d' }));
+    await user.click(screen.getByRole('button', { name: 'Generate' }));
+
+    expect(await screen.findByText(/cannot page the report by cursor/)).toBeInTheDocument();
+    expect(screen.queryByText('ann@example.com')).not.toBeInTheDocument();
+  });
 });

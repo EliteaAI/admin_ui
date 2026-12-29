@@ -125,4 +125,30 @@ describe('fetchAllAnswerRows', () => {
     await expect(fetchAllAnswerRows({ fetchPage })).rejects.toThrow('too large');
     expect(fetchPage).toHaveBeenCalledTimes(500);
   });
+
+  it('refuses a server that cannot page by cursor and has more rows than it sent', async () => {
+    // an older social ignores the cursor: it sends the first rows and the total, and no cursor fields
+    const fetchPage = vi.fn().mockResolvedValue({ total: 2500, rows: makeRows(0, 1000) });
+
+    await expect(fetchAllAnswerRows({ fetchPage })).rejects.toThrow('cannot page the report by cursor');
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts a server without cursor fields when the first page holds every row', async () => {
+    const fetchPage = vi.fn().mockResolvedValue({ total: 3, rows: makeRows(0, 3) });
+
+    expect(await fetchAllAnswerRows({ fetchPage })).toHaveLength(3);
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('requests no further page once the signal is aborted', async () => {
+    const controller = new AbortController();
+    const fetchPage = vi.fn().mockImplementation(async () => {
+      controller.abort();
+      return { rows: [{ id: 3 }], head_cursor: 'c3', next_cursor: 'c3' };
+    });
+
+    await expect(fetchAllAnswerRows({ fetchPage, signal: controller.signal })).rejects.toThrow();
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+  });
 });

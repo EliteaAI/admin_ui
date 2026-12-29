@@ -88,6 +88,7 @@ const ReportsPage = memo(() => {
   const [tableData, setTableData] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const requestIdRef = useRef(0);
+  const abortRef = useRef(null);
 
   const selectedSurvey = surveys.find(s => s.id === selectedSurveyId) ?? null;
 
@@ -96,6 +97,7 @@ const ReportsPage = memo(() => {
   // A change of any filter drops the running load and the shown result: neither belongs to the new filters
   const resetReport = useCallback(() => {
     requestIdRef.current += 1;
+    abortRef.current?.abort();
     setIsGenerating(false);
     setError('');
     setTableData(null);
@@ -145,6 +147,9 @@ const ReportsPage = memo(() => {
 
     requestIdRef.current += 1;
     const requestId = requestIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     setError('');
     setTableData(null);
@@ -156,8 +161,15 @@ const ReportsPage = memo(() => {
       if (dateTo) baseParams.dateTo = dateTo.toISOString();
 
       const rows = await fetchAllAnswerRows({
-        fetchPage: ({ cursor, direction, limit }) =>
-          triggerAnswers({ ...baseParams, limit, cursor, direction }).unwrap(),
+        signal: controller.signal,
+        fetchPage: ({ cursor, direction, limit }) => {
+          const request = triggerAnswers({ ...baseParams, limit, cursor, direction });
+          const abortRequest = () => request.abort();
+
+          controller.signal.addEventListener('abort', abortRequest, { once: true });
+
+          return request.unwrap().finally(() => controller.signal.removeEventListener('abort', abortRequest));
+        },
       });
 
       if (requestId !== requestIdRef.current) return;
