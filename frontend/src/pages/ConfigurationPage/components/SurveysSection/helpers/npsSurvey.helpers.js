@@ -5,6 +5,8 @@ import {
   MAX_CHARACTER_LIMIT,
   MIN_CHARACTER_LIMIT,
   NPS_LAYOUT,
+  NPS_SCORE_MAX,
+  NPS_SCORE_MIN,
 } from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
 
 import { getFirstQuestionIndex, stableStringify } from './surveySettings.helpers';
@@ -22,7 +24,12 @@ export const isNpsLayoutOn = questions => {
 
   const first = questions[firstIndex];
 
-  return first.question_type === 'slider' && first.options?.layout === NPS_LAYOUT;
+  return (
+    first.question_type === 'slider' &&
+    first.options?.layout === NPS_LAYOUT &&
+    first.options?.min === NPS_SCORE_MIN &&
+    first.options?.max === NPS_SCORE_MAX
+  );
 };
 
 /** Error text for a Character limit value; undefined when the value is fine or not saved yet (600 applies). */

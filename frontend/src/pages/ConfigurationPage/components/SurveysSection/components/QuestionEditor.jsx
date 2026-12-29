@@ -14,7 +14,11 @@ import {
   Typography,
 } from '@mui/material';
 
-import { NPS_LAYOUT } from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
+import {
+  NPS_LAYOUT,
+  NPS_SCORE_MAX,
+  NPS_SCORE_MIN,
+} from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
 
 import NpsLayoutSwitch from './NpsLayoutSwitch';
 import OpenQuestionFields from './OpenQuestionFields';
@@ -133,7 +137,7 @@ const QuestionEditor = memo(props => {
 
       onChange(index, {
         ...question,
-        options: checked ? { ...rest, min: 0, max: 10, layout: NPS_LAYOUT } : rest,
+        options: checked ? { ...rest, min: NPS_SCORE_MIN, max: NPS_SCORE_MAX, layout: NPS_LAYOUT } : rest,
       });
     },
     [index, question, onChange],

@@ -194,6 +194,13 @@ describe('isNpsLayoutOn', () => {
     expect(isNpsLayoutOn([{ position: 0, question_type: 'open', options: { layout: 'nps' } }])).toBe(false);
   });
 
+  it('is false when the scale is not 0-10', () => {
+    const questions = structuredClone(DEFAULT_NPS_SURVEY.questions);
+    questions[0].options.max = 5;
+
+    expect(isNpsLayoutOn(questions)).toBe(false);
+  });
+
   it('is false when the layout question is not first', () => {
     const questions = structuredClone(DEFAULT_NPS_SURVEY.questions);
     questions[0].position = 5;

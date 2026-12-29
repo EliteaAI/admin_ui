@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { LEGACY_SCORE_TITLE } from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
 import {
   applySurveySettings,
   extractSurveySettings,
@@ -79,8 +80,15 @@ describe('extractSurveySettings', () => {
     expect(form.questions[0].options).not.toHaveProperty('default_survey');
   });
 
-  it('counts a survey named NPS Elitea without any marker as the default survey', () => {
-    expect(extractSurveySettings(makeSurvey({ name: 'NPS Elitea' })).default_survey).toBe('nps');
+  it('counts the old seed (named NPS Elitea, with its score question, no marker) as the default survey', () => {
+    const survey = makeSurvey({ name: 'NPS Elitea' });
+    survey.questions[0].title = LEGACY_SCORE_TITLE;
+
+    expect(extractSurveySettings(survey).default_survey).toBe('nps');
+  });
+
+  it('does not count a survey of the admin with the same name as the default survey', () => {
+    expect(extractSurveySettings(makeSurvey({ name: 'NPS Elitea' })).default_survey).toBeNull();
   });
 
   it('does not count a renamed survey that has default keys but no marker', () => {

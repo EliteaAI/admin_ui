@@ -1,9 +1,12 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 
 import AddIcon from '@mui/icons-material/Add';
 import { Box, Button, Switch, TextField, Tooltip, Typography } from '@mui/material';
 
-import { RESTORE_DISABLED_TOOLTIP } from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
+import {
+  NPS_LAYOUT,
+  RESTORE_DISABLED_TOOLTIP,
+} from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
 import {
   buildNpsTemplateQuestions,
   getCharacterLimitError,
@@ -39,22 +42,19 @@ const SurveyEditForm = memo(props => {
   const styles = surveyEditFormStyles();
 
   // Placement and the default-survey marker are survey-level fields in the form (see surveySettings.helpers)
-  const [local, setLocal] = useState(() => extractSurveySettings(structuredClone(survey)));
+  const [server, setServer] = useState(() => extractSurveySettings(structuredClone(survey)));
+  const [local, setLocal] = useState(() => structuredClone(server));
   const [restoreOpen, setRestoreOpen] = useState(false);
-  const serverRef = useRef(null);
 
   // Sync when survey prop changes (e.g. after successful save)
   useEffect(() => {
     const normalized = extractSurveySettings(structuredClone(survey));
 
-    serverRef.current = normalized;
+    setServer(normalized);
     setLocal(structuredClone(normalized));
   }, [survey]);
 
-  const isDirty = useMemo(
-    () => stableStringify(local) !== stableStringify(serverRef.current ?? extractSurveySettings(survey)),
-    [local, survey],
-  );
+  const isDirty = useMemo(() => stableStringify(local) !== stableStringify(server), [local, server]);
 
   const questionList = useMemo(() => local.questions || [], [local.questions]);
   const npsLayoutOn = useMemo(() => isNpsLayoutOn(questionList), [questionList]);
@@ -70,7 +70,7 @@ const SurveyEditForm = memo(props => {
     // The NPS layout needs its question first
     const hasMisplacedNps = questions.some(
       (q, index) =>
-        q.question_type === 'slider' && q.options?.layout === 'nps' && index !== firstQuestionIndex,
+        q.question_type === 'slider' && q.options?.layout === NPS_LAYOUT && index !== firstQuestionIndex,
     );
     if (hasMisplacedNps) return true;
 
@@ -144,8 +144,8 @@ const SurveyEditForm = memo(props => {
   }, []);
 
   const handleDiscard = useCallback(() => {
-    setLocal(structuredClone(serverRef.current));
-  }, []);
+    setLocal(structuredClone(server));
+  }, [server]);
 
   // Fills the four default questions; nothing is saved until Create. The marker stays off, so the survey
   // made from the template gets no "Restore default" button.

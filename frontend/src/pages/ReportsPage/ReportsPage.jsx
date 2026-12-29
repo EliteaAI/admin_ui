@@ -93,24 +93,52 @@ const ReportsPage = memo(() => {
 
   const canGenerate = !!selectedSurveyId && !!dateFrom && !!dateTo;
 
-  const handlePresetClick = useCallback(presetLabel => {
-    const preset = DATE_PRESETS.find(p => p.label === presetLabel);
-    if (!preset) return;
-    const { from, to } = preset.getRange();
-    setDateFrom(from);
-    setDateTo(to);
-    setActivePreset(presetLabel);
+  // A change of any filter drops the running load and the shown result: neither belongs to the new filters
+  const resetReport = useCallback(() => {
+    requestIdRef.current += 1;
+    setIsGenerating(false);
+    setError('');
+    setTableData(null);
   }, []);
 
-  const handleDateFromChange = useCallback(value => {
-    setDateFrom(value);
-    setActivePreset(null);
-  }, []);
+  const handlePresetClick = useCallback(
+    presetLabel => {
+      const preset = DATE_PRESETS.find(p => p.label === presetLabel);
+      if (!preset) return;
+      const { from, to } = preset.getRange();
+      resetReport();
+      setDateFrom(from);
+      setDateTo(to);
+      setActivePreset(presetLabel);
+    },
+    [resetReport],
+  );
 
-  const handleDateToChange = useCallback(value => {
-    setDateTo(value);
-    setActivePreset(null);
-  }, []);
+  const handleDateFromChange = useCallback(
+    value => {
+      resetReport();
+      setDateFrom(value);
+      setActivePreset(null);
+    },
+    [resetReport],
+  );
+
+  const handleDateToChange = useCallback(
+    value => {
+      resetReport();
+      setDateTo(value);
+      setActivePreset(null);
+    },
+    [resetReport],
+  );
+
+  const handleSurveyChange = useCallback(
+    event => {
+      resetReport();
+      setSelectedSurveyId(event.target.value);
+    },
+    [resetReport],
+  );
 
   const handleGenerate = useCallback(async () => {
     if (!selectedSurveyId) return;
@@ -234,13 +262,7 @@ const ReportsPage = memo(() => {
             <Select
               value={selectedSurveyId}
               label="Survey"
-              onChange={e => {
-                requestIdRef.current += 1;
-                setIsGenerating(false);
-                setSelectedSurveyId(e.target.value);
-                setError('');
-                setTableData(null);
-              }}
+              onChange={handleSurveyChange}
               disabled={surveysLoading}
               sx={styles.selectInput}
             >

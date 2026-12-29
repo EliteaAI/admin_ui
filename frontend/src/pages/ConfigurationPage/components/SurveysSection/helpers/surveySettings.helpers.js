@@ -2,6 +2,7 @@ import {
   DEFAULT_PLACEMENT,
   DEFAULT_SURVEY_MARKER,
   DEFAULT_SURVEY_NAME,
+  LEGACY_SCORE_TITLE,
   PLACEMENT_OPTIONS,
 } from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
 
@@ -70,14 +71,17 @@ const stripSettings = options => {
 /**
  * Turns a survey from the server into form state: `placement` and `default_survey` become survey-level
  * fields and are removed from the question options, so a retype or a reorder in the form cannot lose them.
- * A survey named like the default one that has no markers (created before this release) counts as the
- * default survey.
+ * A survey named like the default one that has no markers and still has the score question of the old seed
+ * (created before this release) counts as the default survey. A survey of the admin's own with the same name
+ * does not.
  */
 export const extractSurveySettings = survey => {
   const questions = survey?.questions ?? [];
   const hasMarker = questions.some(question => question.options?.default_survey === DEFAULT_SURVEY_MARKER);
   const isLegacyDefault =
-    survey?.name === DEFAULT_SURVEY_NAME && !questions.some(question => question.options?.default_key);
+    survey?.name === DEFAULT_SURVEY_NAME &&
+    !questions.some(question => question.options?.default_key) &&
+    questions.some(question => question.question_type === 'slider' && question.title === LEGACY_SCORE_TITLE);
 
   return {
     ...survey,

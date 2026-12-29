@@ -10,6 +10,10 @@ export const DEFAULT_PLACEMENT = 'bottom_right';
 
 export const NPS_LAYOUT = 'nps';
 
+// The one-card layout fixes the score scale
+export const NPS_SCORE_MIN = 0;
+export const NPS_SCORE_MAX = 10;
+
 // Marks the survey for "Restore default"; written to the first question on every save
 export const DEFAULT_SURVEY_MARKER = 'nps';
 
@@ -45,8 +49,8 @@ export const DEFAULT_NPS_SURVEY = {
       title: 'How likely are you to recommend ELITEA to a friend or colleague?',
       question_type: 'slider',
       options: {
-        min: 0,
-        max: 10,
+        min: NPS_SCORE_MIN,
+        max: NPS_SCORE_MAX,
         min_label: 'Not at all likely',
         max_label: 'Extremely likely',
         layout: NPS_LAYOUT,
