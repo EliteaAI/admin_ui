@@ -16,11 +16,13 @@ import {
 } from '@mui/material';
 
 import { formatLimit, formatMoney } from '@/pages/BudgetsPage/helpers/budgetFormat.helpers';
+import { formatPeriodEnd, getCurrentPeriod } from '@/pages/BudgetsPage/helpers/budgetPeriod.helpers';
 
 // An inherited limit isn't set here, so where it came from decides where to change it
 const INHERITED_SUFFIX = {
   default: ' (platform default)',
   project_default: ' (project member default)',
+  temporary: ' (temporary, this month only)',
 };
 
 /**
@@ -97,7 +99,11 @@ const BudgetEditDialog = memo(props => {
     return '';
   }, [unlimited, limit, parsed, memberDefaultError]);
 
-  const willBlockNow = !unlimited && !validationError && parsed !== null && spend > parsed;
+  // A temporary budget keeps the project running even when its normal limit is already spent
+  const temporaryLimit = Number(target?.temporary_limit || 0);
+  const staysRaised = !unlimited && !validationError && parsed !== null && temporaryLimit > parsed;
+  const willBlockNow =
+    !unlimited && !validationError && parsed !== null && spend > Math.max(parsed, temporaryLimit);
 
   const handleSave = async () => {
     if (validationError) {
@@ -260,6 +266,13 @@ const BudgetEditDialog = memo(props => {
               error={memberDefaultError}
               helperText="Applies to every member with no limit of their own, now and in future. Members with their own limit are unaffected, and this applies even when the project is unlimited. Leave blank for none."
             />
+          )}
+
+          {staysRaised && (
+            <Alert severity="info">
+              A temporary budget of {formatMoney(temporaryLimit, target?.currency)} stays active until{' '}
+              {formatPeriodEnd(getCurrentPeriod())} (UTC). Remove it if this lower limit must apply now.
+            </Alert>
           )}
 
           {willBlockNow && (

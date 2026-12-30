@@ -10,6 +10,7 @@ import {
   useProjectBudgetListQuery,
   useProjectBudgetUpdateMutation,
   useProjectFeatureBudgetUpdateMutation,
+  useProjectTemporaryBudgetUpdateMutation,
   useUserBudgetUpdateMutation,
   useUserFeatureBudgetUpdateMutation,
 } from '@/api/budgets.api';
@@ -32,6 +33,7 @@ import {
 import BudgetEditDialog from './components/BudgetEditDialog';
 import BudgetPeriodSelect from './components/BudgetPeriodSelect';
 import BudgetsTable from './components/BudgetsTable';
+import TemporaryBudgetDialog from './components/TemporaryBudgetDialog';
 import UserBudgetsDrawer from './components/UserBudgetsDrawer';
 
 // Tab index -> project_type filter
@@ -60,6 +62,7 @@ const PERCENT_FMT = '0.00"%"';
 const SOURCE_LABELS = {
   explicit: 'Explicit',
   default: 'Default',
+  temporary: 'Temporary',
   unlimited: 'Unlimited',
 };
 
@@ -163,6 +166,8 @@ const BudgetsPage = memo(props => {
 
   const [exporting, setExporting] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
+  // The row and month stay as opened: the dialog keeps its text while closing and never changes month
+  const [temporary, setTemporary] = useState({ open: false, row: null, period: getCurrentPeriod() });
   const [drawerProject, setDrawerProject] = useState(null);
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -232,6 +237,7 @@ const BudgetsPage = memo(props => {
   const [updateProjectFeature, { isLoading: isSavingProjectFeature }] =
     useProjectFeatureBudgetUpdateMutation();
   const [updateUserFeature, { isLoading: isSavingUserFeature }] = useUserFeatureBudgetUpdateMutation();
+  const [updateTemporaryBudget, { isLoading: isSavingTemporary }] = useProjectTemporaryBudgetUpdateMutation();
   const isSaving = isSavingProject || isSavingUser || isSavingProjectFeature || isSavingUserFeature;
 
   const rows = data?.rows || [];
@@ -330,6 +336,30 @@ const BudgetsPage = memo(props => {
     },
     [editTarget, feature, saveFeature, updateProjectBudget, updateUserBudget],
   );
+
+  const handleSaveTemporary = useCallback(
+    async temporaryLimit => {
+      await updateTemporaryBudget({
+        projectId: temporary.row.project_id,
+        temporary_limit: temporaryLimit,
+        period: temporary.period,
+      }).unwrap();
+
+      setSnackbar({
+        open: true,
+        message:
+          temporaryLimit === null
+            ? 'Temporary budget removed. The normal limit applies again.'
+            : 'Temporary budget saved for this month.',
+        severity: 'success',
+      });
+    },
+    [temporary, updateTemporaryBudget],
+  );
+
+  const handleOpenTemporary = useCallback(row => setTemporary({ open: true, row, period }), [period]);
+
+  const handleCloseTemporary = useCallback(() => setTemporary(prev => ({ ...prev, open: false })), []);
 
   const handleCloseSnackbar = useCallback(() => {
     setSnackbar(prev => ({ ...prev, open: false }));
@@ -508,6 +538,7 @@ const BudgetsPage = memo(props => {
               isReadOnly={isReadOnly}
               readOnlyMessage={readOnlyMessage}
               onEdit={setEditTarget}
+              onTemporary={handleOpenTemporary}
               onUsers={setDrawerProject}
             />
           )}
@@ -522,6 +553,15 @@ const BudgetsPage = memo(props => {
         onClose={() => setEditTarget(null)}
         onSave={handleSave}
         onReset={feature ? handleReset : undefined}
+      />
+
+      <TemporaryBudgetDialog
+        open={temporary.open}
+        target={temporary.row}
+        period={temporary.period}
+        isSaving={isSavingTemporary}
+        onClose={handleCloseTemporary}
+        onSave={handleSaveTemporary}
       />
 
       <UserBudgetsDrawer
