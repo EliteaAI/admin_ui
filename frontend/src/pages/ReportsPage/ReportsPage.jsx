@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
@@ -22,6 +22,7 @@ import { DrawerPageHeader } from '@/components/DrawerPageHeader';
 import { usePageTitle } from '@/hooks/usePageTitle.hooks';
 
 import { exportSurveyXlsx } from './helpers/exportSurveyXlsx.helpers';
+import { fetchAllAnswerRows } from './helpers/fetchAllAnswerRows.helpers';
 
 const DATE_PRESETS = [
   {
@@ -76,58 +77,126 @@ const ReportsPage = memo(() => {
   usePageTitle('Survey Reports');
 
   const { data: surveys = [], isLoading: surveysLoading } = useSurveyListQuery();
-  const [triggerAnswers, { isFetching }] = useLazySurveyAnswersQuery();
+  const [triggerAnswers] = useLazySurveyAnswersQuery();
 
   const [selectedSurveyId, setSelectedSurveyId] = useState('');
   const [dateFrom, setDateFrom] = useState(null);
   const [dateTo, setDateTo] = useState(null);
   const [activePreset, setActivePreset] = useState(null);
   const [error, setError] = useState('');
+  const [errorSeverity, setErrorSeverity] = useState('info');
   const [tableData, setTableData] = useState(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const requestIdRef = useRef(0);
+  const abortRef = useRef(null);
 
   const selectedSurvey = surveys.find(s => s.id === selectedSurveyId) ?? null;
 
   const canGenerate = !!selectedSurveyId && !!dateFrom && !!dateTo;
 
-  const handlePresetClick = useCallback(presetLabel => {
-    const preset = DATE_PRESETS.find(p => p.label === presetLabel);
-    if (!preset) return;
-    const { from, to } = preset.getRange();
-    setDateFrom(from);
-    setDateTo(to);
-    setActivePreset(presetLabel);
+  // Leaving the page stops a running load: the sequential loader would keep requesting pages in the background
+  useEffect(
+    () => () => {
+      requestIdRef.current += 1;
+      abortRef.current?.abort();
+    },
+    [],
+  );
+
+  // A change of any filter drops the running load and the shown result: neither belongs to the new filters
+  const resetReport = useCallback(() => {
+    requestIdRef.current += 1;
+    abortRef.current?.abort();
+    setIsGenerating(false);
+    setError('');
+    setTableData(null);
   }, []);
 
-  const handleDateFromChange = useCallback(value => {
-    setDateFrom(value);
-    setActivePreset(null);
-  }, []);
+  const handlePresetClick = useCallback(
+    presetLabel => {
+      const preset = DATE_PRESETS.find(p => p.label === presetLabel);
+      if (!preset) return;
+      const { from, to } = preset.getRange();
+      resetReport();
+      setDateFrom(from);
+      setDateTo(to);
+      setActivePreset(presetLabel);
+    },
+    [resetReport],
+  );
 
-  const handleDateToChange = useCallback(value => {
-    setDateTo(value);
-    setActivePreset(null);
-  }, []);
+  const handleDateFromChange = useCallback(
+    value => {
+      resetReport();
+      setDateFrom(value);
+      setActivePreset(null);
+    },
+    [resetReport],
+  );
+
+  const handleDateToChange = useCallback(
+    value => {
+      resetReport();
+      setDateTo(value);
+      setActivePreset(null);
+    },
+    [resetReport],
+  );
+
+  const handleSurveyChange = useCallback(
+    event => {
+      resetReport();
+      setSelectedSurveyId(event.target.value);
+    },
+    [resetReport],
+  );
 
   const handleGenerate = useCallback(async () => {
     if (!selectedSurveyId) return;
+
+    requestIdRef.current += 1;
+    const requestId = requestIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setError('');
     setTableData(null);
+    setIsGenerating(true);
 
     try {
-      const params = { surveyId: selectedSurveyId, limit: 10000, offset: 0 };
-      if (dateFrom) params.dateFrom = dateFrom.toISOString();
-      if (dateTo) params.dateTo = dateTo.toISOString();
+      const baseParams = { surveyId: selectedSurveyId };
+      if (dateFrom) baseParams.dateFrom = dateFrom.toISOString();
+      if (dateTo) baseParams.dateTo = dateTo.toISOString();
 
-      const result = await triggerAnswers(params).unwrap();
+      const rows = await fetchAllAnswerRows({
+        signal: controller.signal,
+        fetchPage: ({ cursor, direction, offset, limit }) => {
+          const request = triggerAnswers({ ...baseParams, limit, offset, cursor, direction });
+          const abortRequest = () => request.abort();
 
-      if (!result?.rows?.length) {
+          controller.signal.addEventListener('abort', abortRequest, { once: true });
+
+          return request.unwrap().finally(() => controller.signal.removeEventListener('abort', abortRequest));
+        },
+      });
+
+      if (requestId !== requestIdRef.current) return;
+
+      if (rows.length === 0) {
+        setErrorSeverity('info');
         setError(`No responses for "${selectedSurvey?.name ?? 'survey'}" in the selected period.`);
         return;
       }
 
-      setTableData(result.rows);
+      setTableData(rows);
     } catch (err) {
-      setError(err?.data?.message ?? err?.message ?? 'Failed to generate report');
+      if (requestId !== requestIdRef.current) return;
+
+      setErrorSeverity('error');
+      setError(err?.data?.message ?? err?.data?.error ?? err?.message ?? 'Failed to generate report');
+    } finally {
+      if (requestId === requestIdRef.current) setIsGenerating(false);
     }
   }, [selectedSurveyId, dateFrom, dateTo, triggerAnswers, selectedSurvey]);
 
@@ -172,7 +241,7 @@ const ReportsPage = memo(() => {
       variant="contained"
       size="small"
       startIcon={
-        isFetching ? (
+        isGenerating ? (
           <CircularProgress
             size={14}
             color="inherit"
@@ -182,7 +251,7 @@ const ReportsPage = memo(() => {
         )
       }
       onClick={handleGenerate}
-      disabled={!canGenerate || isFetching}
+      disabled={!canGenerate || isGenerating}
       sx={styles.generateButton}
     >
       Generate
@@ -213,11 +282,7 @@ const ReportsPage = memo(() => {
             <Select
               value={selectedSurveyId}
               label="Survey"
-              onChange={e => {
-                setSelectedSurveyId(e.target.value);
-                setError('');
-                setTableData(null);
-              }}
+              onChange={handleSurveyChange}
               disabled={surveysLoading}
               sx={styles.selectInput}
             >
@@ -274,7 +339,7 @@ const ReportsPage = memo(() => {
 
         {error && (
           <Alert
-            severity="info"
+            severity={errorSeverity}
             onClose={() => setError('')}
             sx={styles.gapBelow}
           >

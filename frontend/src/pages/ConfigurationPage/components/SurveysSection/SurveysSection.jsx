@@ -19,6 +19,8 @@ import {
   useSurveyListQuery,
   useSurveyUpdateMutation,
 } from '@/api/surveys.api';
+import { DEFAULT_PLACEMENT } from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
+import { applySurveySettings } from '@/pages/ConfigurationPage/components/SurveysSection/helpers/surveySettings.helpers';
 
 import SurveyEditForm from './components/SurveyEditForm';
 import SurveysTable from './components/SurveysTable';
@@ -28,6 +30,7 @@ const NEW_SURVEY = {
   description: '',
   enabled: false,
   dismissible: false,
+  placement: DEFAULT_PLACEMENT,
   questions: [],
 };
 
@@ -115,7 +118,9 @@ const SurveysSection = memo(props => {
   }, []);
 
   const handleSave = useCallback(
-    async surveyData => {
+    async formState => {
+      // Placement and the default-survey marker go into the options of the question that is first now
+      const surveyData = applySurveySettings(formState);
       const payload = {
         name: surveyData.name,
         description: surveyData.description || null,

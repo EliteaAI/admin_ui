@@ -14,6 +14,15 @@ import {
   Typography,
 } from '@mui/material';
 
+import {
+  NPS_LAYOUT,
+  NPS_SCORE_MAX,
+  NPS_SCORE_MIN,
+} from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
+
+import NpsLayoutSwitch from './NpsLayoutSwitch';
+import OpenQuestionFields from './OpenQuestionFields';
+
 const QUESTION_TYPES = [
   { value: 'open', label: 'Open (free text)' },
   { value: 'radio', label: 'Radio (single-select)' },
@@ -43,7 +52,15 @@ const getSliderError = question => {
 };
 
 const QuestionEditor = memo(props => {
-  const { question, index, onChange, onDelete, allQuestions = [] } = props;
+  const {
+    question,
+    index,
+    onChange,
+    onDelete,
+    allQuestions = [],
+    isFirst = false,
+    npsLayoutOn = false,
+  } = props;
 
   const styles = questionEditorStyles();
 
@@ -112,6 +129,20 @@ const QuestionEditor = memo(props => {
     [index, question, onChange],
   );
 
+  // Turning the layout on fixes the scale to 0-10; turning it off only removes the flag, so the values stay
+  const handleNpsLayoutToggle = useCallback(
+    checked => {
+      const rest = { ...question.options };
+      delete rest.layout;
+
+      onChange(index, {
+        ...question,
+        options: checked ? { ...rest, min: NPS_SCORE_MIN, max: NPS_SCORE_MAX, layout: NPS_LAYOUT } : rest,
+      });
+    },
+    [index, question, onChange],
+  );
+
   const handleDelete = useCallback(() => {
     onDelete(index);
   }, [index, onDelete]);
@@ -119,6 +150,9 @@ const QuestionEditor = memo(props => {
   const type = question.question_type || 'open';
   const positionError = getPositionError(question, allQuestions, index);
   const sliderError = getSliderError(question);
+  const hasNpsLayout = type === 'slider' && question.options?.layout === NPS_LAYOUT;
+  const showNpsSwitch = type === 'slider' && (isFirst || hasNpsLayout);
+  const hasNpsOrderError = hasNpsLayout && !isFirst;
 
   return (
     <Box sx={styles.card}>
@@ -253,6 +287,7 @@ const QuestionEditor = memo(props => {
               type="number"
               value={question.options?.min ?? 0}
               onChange={e => handleOptionField('min', parseInt(e.target.value, 10) || 0)}
+              disabled={hasNpsLayout}
               error={!!sliderError}
               helperText={sliderError}
               sx={styles.numberField}
@@ -263,6 +298,7 @@ const QuestionEditor = memo(props => {
               type="number"
               value={question.options?.max ?? 10}
               onChange={e => handleOptionField('max', parseInt(e.target.value, 10) || 0)}
+              disabled={hasNpsLayout}
               error={!!sliderError}
               sx={styles.numberField}
             />
@@ -288,6 +324,21 @@ const QuestionEditor = memo(props => {
             />
           </Box>
         </Box>
+      )}
+
+      {showNpsSwitch && (
+        <NpsLayoutSwitch
+          checked={hasNpsLayout}
+          hasOrderError={hasNpsOrderError}
+          onToggle={handleNpsLayoutToggle}
+        />
+      )}
+
+      {type === 'open' && npsLayoutOn && (
+        <OpenQuestionFields
+          options={question.options}
+          onOptionChange={handleOptionField}
+        />
       )}
     </Box>
   );

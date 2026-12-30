@@ -1,9 +1,29 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 
 import AddIcon from '@mui/icons-material/Add';
-import { Box, Button, Switch, TextField, Typography } from '@mui/material';
+import { Box, Button, Switch, TextField, Tooltip, Typography } from '@mui/material';
 
+import {
+  NPS_LAYOUT,
+  RESTORE_DISABLED_TOOLTIP,
+} from '@/pages/ConfigurationPage/components/SurveysSection/constants/surveys.constants';
+import {
+  buildNpsTemplateQuestions,
+  getCharacterLimitError,
+  isDefaultState,
+  isDefaultSurvey,
+  isNpsLayoutOn,
+  restoreDefaultSurvey,
+} from '@/pages/ConfigurationPage/components/SurveysSection/helpers/npsSurvey.helpers';
+import {
+  extractSurveySettings,
+  getFirstQuestionIndex,
+  stableStringify,
+} from '@/pages/ConfigurationPage/components/SurveysSection/helpers/surveySettings.helpers';
+
+import PlacementField from './PlacementField';
 import QuestionEditor from './QuestionEditor';
+import RestoreDefaultDialog from './RestoreDefaultDialog';
 
 const EMPTY_QUESTION = {
   title: '',
@@ -21,20 +41,47 @@ const SurveyEditForm = memo(props => {
 
   const styles = surveyEditFormStyles();
 
-  const [local, setLocal] = useState(() => structuredClone(survey));
-  const serverRef = useRef(survey);
+  // Placement and the default-survey marker are survey-level fields in the form (see surveySettings.helpers)
+  const [server, setServer] = useState(() => extractSurveySettings(structuredClone(survey)));
+  const [local, setLocal] = useState(() => structuredClone(server));
+  const [restoreOpen, setRestoreOpen] = useState(false);
 
   // Sync when survey prop changes (e.g. after successful save)
   useEffect(() => {
-    serverRef.current = survey;
-    setLocal(structuredClone(survey));
+    const normalized = extractSurveySettings(structuredClone(survey));
+
+    setServer(normalized);
+    setLocal(structuredClone(normalized));
   }, [survey]);
 
-  const isDirty = useMemo(() => JSON.stringify(local) !== JSON.stringify(serverRef.current), [local]);
+  const isDirty = useMemo(() => stableStringify(local) !== stableStringify(server), [local, server]);
+
+  const questionList = useMemo(() => local.questions || [], [local.questions]);
+  const npsLayoutOn = useMemo(() => isNpsLayoutOn(questionList), [questionList]);
+  const firstQuestionIndex = useMemo(() => getFirstQuestionIndex(questionList), [questionList]);
+  const showRestore = !isNew && isDefaultSurvey(local);
+  const restoreDisabled = useMemo(() => isDefaultState(local), [local]);
+  const showTemplateButton = isNew && questionList.length === 0;
 
   const hasInvalidQuestions = useMemo(() => {
     const questions = local.questions || [];
     if (questions.length === 0) return false;
+
+    // The NPS layout needs its question first
+    const hasMisplacedNps = questions.some(
+      (q, index) =>
+        q.question_type === 'slider' && q.options?.layout === NPS_LAYOUT && index !== firstQuestionIndex,
+    );
+    if (hasMisplacedNps) return true;
+
+    if (
+      npsLayoutOn &&
+      questions.some(
+        q => (q.question_type || 'open') === 'open' && getCharacterLimitError(q.options?.max_length),
+      )
+    ) {
+      return true;
+    }
 
     const positions = questions.map(q => q.position ?? 0);
     const hasDuplicatePositions = new Set(positions).size !== positions.length;
@@ -62,11 +109,13 @@ const SurveyEditForm = memo(props => {
 
       return false;
     });
-  }, [local.questions]);
+  }, [local.questions, firstQuestionIndex, npsLayoutOn]);
 
   const handleField = useCallback((field, value) => {
     setLocal(prev => ({ ...prev, [field]: value }));
   }, []);
+
+  const handlePlacementChange = useCallback(value => handleField('placement', value), [handleField]);
 
   const handleQuestionChange = useCallback((index, updatedQuestion) => {
     setLocal(prev => {
@@ -95,7 +144,21 @@ const SurveyEditForm = memo(props => {
   }, []);
 
   const handleDiscard = useCallback(() => {
-    setLocal(structuredClone(serverRef.current));
+    setLocal(structuredClone(server));
+  }, [server]);
+
+  // Fills the four default questions; nothing is saved until Create. The marker stays off, so the survey
+  // made from the template gets no "Restore default" button.
+  const handleUseTemplate = useCallback(() => {
+    setLocal(prev => ({ ...prev, dismissible: true, questions: buildNpsTemplateQuestions() }));
+  }, []);
+
+  const handleRestoreOpen = useCallback(() => setRestoreOpen(true), []);
+  const handleRestoreClose = useCallback(() => setRestoreOpen(false), []);
+
+  const handleRestoreConfirm = useCallback(() => {
+    setLocal(prev => restoreDefaultSurvey(prev));
+    setRestoreOpen(false);
   }, []);
 
   const handleSaveClick = useCallback(() => {
@@ -163,6 +226,12 @@ const SurveyEditForm = memo(props => {
                 </Typography>
               </Box>
             </Box>
+
+            <PlacementField
+              placement={local.placement}
+              dismissible={local.dismissible ?? false}
+              onChange={handlePlacementChange}
+            />
           </Box>
 
           <Box sx={styles.questionsHeader}>
@@ -172,6 +241,17 @@ const SurveyEditForm = memo(props => {
             >
               Questions
             </Typography>
+            {showTemplateButton && (
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={handleUseTemplate}
+                sx={styles.actionBtn}
+                data-testid="survey-form-nps-template-button"
+              >
+                Use NPS template
+              </Button>
+            )}
           </Box>
 
           {(local.questions || []).map((question, index) => (
@@ -180,6 +260,8 @@ const SurveyEditForm = memo(props => {
               question={question}
               index={index}
               allQuestions={local.questions || []}
+              isFirst={index === firstQuestionIndex}
+              npsLayoutOn={npsLayoutOn}
               onChange={handleQuestionChange}
               onDelete={handleQuestionDelete}
             />
@@ -216,7 +298,32 @@ const SurveyEditForm = memo(props => {
         >
           {saving ? 'Saving...' : isNew ? 'Create' : 'Save'}
         </Button>
+        {showRestore && (
+          <Tooltip title={restoreDisabled ? RESTORE_DISABLED_TOOLTIP : ''}>
+            <Box
+              component="span"
+              sx={styles.restoreWrapper}
+            >
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={handleRestoreOpen}
+                disabled={restoreDisabled || saving}
+                sx={styles.actionBtn}
+                data-testid="survey-form-restore-default-button"
+              >
+                Restore default
+              </Button>
+            </Box>
+          </Tooltip>
+        )}
       </Box>
+
+      <RestoreDefaultDialog
+        open={restoreOpen}
+        onClose={handleRestoreClose}
+        onConfirm={handleRestoreConfirm}
+      />
     </Box>
   );
 });
@@ -271,6 +378,12 @@ const surveyEditFormStyles = () => ({
   }),
   questionsHeader: {
     marginTop: '0.5rem',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.75rem',
+  },
+  restoreWrapper: {
+    marginLeft: 'auto',
   },
   sectionTitle: ({ palette }) => ({
     fontWeight: 600,

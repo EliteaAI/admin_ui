@@ -1,9 +1,3 @@
-export const PLACEMENT_OPTIONS = [
-  { value: 'top', label: 'Top' },
-  { value: 'center', label: 'Center' },
-  { value: 'bottom_right', label: 'Bottom-right corner' },
-];
-
 export const STYLE_OPTIONS = ['info', 'warning'];
 
 // 'none' hides the icon in EliteaUI
