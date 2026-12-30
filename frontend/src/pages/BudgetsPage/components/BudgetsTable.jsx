@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 
 import EditOutlined from '@mui/icons-material/EditOutlined';
+import MoreTimeOutlined from '@mui/icons-material/MoreTimeOutlined';
 import PeopleOutlined from '@mui/icons-material/PeopleOutline';
 import { Box, Chip, IconButton, LinearProgress, Skeleton, Tooltip, Typography } from '@mui/material';
 
@@ -13,7 +14,12 @@ import {
 } from '@/components/GridTable';
 import { useResponsiveColumns } from '@/hooks/useResponsiveColumns.hooks';
 import { formatLimit, formatPeriodSpend, usageColor } from '@/pages/BudgetsPage/helpers/budgetFormat.helpers';
-import { NOT_AVAILABLE, READ_ONLY_MESSAGE } from '@/pages/BudgetsPage/helpers/budgetPeriod.helpers';
+import {
+  NOT_AVAILABLE,
+  READ_ONLY_MESSAGE,
+  formatPeriodEnd,
+  getCurrentPeriod,
+} from '@/pages/BudgetsPage/helpers/budgetPeriod.helpers';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
@@ -27,6 +33,11 @@ const SOURCE_CONFIG = {
     label: 'Default',
     color: 'info',
     hint: 'Inherited from the platform default, not set for this project',
+  },
+  temporary: {
+    label: 'Temporary',
+    color: 'warning',
+    hint: 'Raised for this month only',
   },
   unlimited: {
     label: 'Unlimited',
@@ -46,12 +57,27 @@ const BUDGET_COLUMNS = [
   {
     field: 'limit_source',
     label: 'Source',
-    width: '7rem',
+    width: '8.5rem',
     sortable: false,
     hideBelow: 1100,
   },
   { field: 'actions', label: 'Actions', width: '8rem', sortable: false },
 ];
+
+const isUnlimitedRow = row => row?.effective_limit === null || row?.effective_limit === undefined;
+
+// An unlimited project may still hold a temporary budget, which must stay removable
+const canSetTemporary = row => !isUnlimitedRow(row) || (row?.temporary_limit ?? null) !== null;
+
+const sourceHint = (cfg, row) =>
+  row?.limit_source === 'temporary'
+    ? `${cfg.hint}. Until ${formatPeriodEnd(getCurrentPeriod())} (UTC), then ${formatLimit(row.normal_limit, row.currency)}`
+    : cfg.hint;
+
+const temporaryActionHint = (row, canEdit) => {
+  if (!canEdit) return 'No permission to edit';
+  return canSetTemporary(row) ? 'Temporary budget for this month' : 'The project is already unlimited';
+};
 
 // Limits are not kept per month, so a finished month shows spend only
 const LIMIT_FIELDS = ['effective_limit', 'percent_used', 'limit_source'];
@@ -107,6 +133,7 @@ const BudgetsTable = memo(props => {
     isReadOnly = false,
     readOnlyMessage = READ_ONLY_MESSAGE,
     onEdit,
+    onTemporary,
     onUsers,
   } = props;
 
@@ -188,7 +215,7 @@ const BudgetsTable = memo(props => {
         const cfg = SOURCE_CONFIG[value] || SOURCE_CONFIG.unlimited;
         return (
           <Tooltip
-            title={cfg.hint}
+            title={sourceHint(cfg, row)}
             placement="top"
           >
             <Chip
@@ -303,6 +330,19 @@ const BudgetsTable = memo(props => {
             </Box>
           </Tooltip>
         )}
+        {!isFeature && (
+          <Tooltip title={isReadOnly ? readOnlyMessage : temporaryActionHint(row, canEdit)}>
+            <Box component="span">
+              <IconButton
+                size="small"
+                disabled={!canEdit || isReadOnly || !canSetTemporary(row)}
+                onClick={() => onTemporary(row)}
+              >
+                <MoreTimeOutlined fontSize="small" />
+              </IconButton>
+            </Box>
+          </Tooltip>
+        )}
         <Tooltip title={isReadOnly ? readOnlyMessage : canEdit ? 'Edit budget' : 'No permission to edit'}>
           <Box component="span">
             <IconButton
@@ -316,7 +356,7 @@ const BudgetsTable = memo(props => {
         </Tooltip>
       </Box>
     ),
-    [styles, canEdit, isReadOnly, readOnlyMessage, isPersonal, onEdit, onUsers],
+    [styles, canEdit, isReadOnly, readOnlyMessage, isPersonal, isFeature, onEdit, onTemporary, onUsers],
   );
 
   if (isFetching) {

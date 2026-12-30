@@ -49,6 +49,14 @@ export const formatPeriodRange = (period, now = new Date()) => {
   return `${MONTH_SHORT[month - 1]} 1 – ${lastDay}`;
 };
 
+/** "31 December": the last day a month's settings apply. */
+export const formatPeriodEnd = period => {
+  const year = Number(period.slice(0, 4));
+  const month = Number(period.slice(4, 6));
+
+  return `${daysInMonth(year, month)} ${MONTH_NAMES[month - 1]}`;
+};
+
 export const formatPeriodLabel = period =>
   `${MONTH_NAMES[Number(period.slice(4, 6)) - 1]} ${Number(period.slice(0, 4))}`;
 

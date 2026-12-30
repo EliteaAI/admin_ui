@@ -44,6 +44,16 @@ const budgetsApi = adminApi.injectEndpoints({
       invalidatesTags: ['Budgets'],
     }),
 
+    // Sent alone: the backend keeps the current-month limit apart from the project's own budget
+    projectTemporaryBudgetUpdate: build.mutation({
+      query: ({ projectId, temporary_limit, period }) => ({
+        url: `/elitea_core/project_budget/administration/${projectId}/budget`,
+        method: 'PUT',
+        body: { temporary_limit, period },
+      }),
+      invalidatesTags: ['Budgets'],
+    }),
+
     userBudgetList: build.query({
       query: ({ projectId, ...params }) => ({
         url: `/elitea_core/user_budgets/administration/${projectId}`,
@@ -93,6 +103,7 @@ export const {
   useProjectBudgetListQuery,
   useLazyProjectBudgetListQuery,
   useProjectBudgetUpdateMutation,
+  useProjectTemporaryBudgetUpdateMutation,
   useUserBudgetListQuery,
   useUserBudgetUpdateMutation,
   useToolSpendFeaturesQuery,
